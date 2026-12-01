@@ -1,0 +1,168 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate } from 'react-router'
+import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info } from 'lucide-react'
+import { db } from '../db'
+import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
+import { useProfile } from '../lib/data'
+import { backupNow, exportCSV, importAll, wipeAll } from '../lib/backup'
+import { daysBetween, fmtDate, todayStr } from '../lib/dates'
+import { parseNum } from '../lib/format'
+
+export function More() {
+  const nav = useNavigate()
+  return (
+    <Page title="Más">
+      <List>
+        <Row icon={<User size={18} />} label="Perfil y preferencias" onClick={() => nav('/profile')} />
+        <Row icon={<ListChecks size={18} />} label="Editar rutina" onClick={() => nav('/routine')} />
+        <Row icon={<BookOpen size={18} />} label="Biblioteca de ejercicios" onClick={() => nav('/library')} />
+        <Row icon={<History size={18} />} label="Historial de entrenos" onClick={() => nav('/history')} />
+      </List>
+      <List>
+        <Row icon={<Database size={18} />} label="Copias de seguridad y datos" onClick={() => nav('/data')} />
+        <Row icon={<HelpCircle size={18} />} label="RIR y doble progresión" onClick={() => nav('/rir')} />
+        <Row icon={<Info size={18} />} label="Sobre la app" onClick={() => nav('/about')} />
+      </List>
+      <SectionTitle>Próximamente</SectionTitle>
+      <Card>
+        <ul className="space-y-1 text-sm text-muted">
+          <li><b className="text-ink">Fase 2:</b> cardio progresivo, menús, recetas sin lentejas, lista de la compra y hábitos.</li>
+          <li><b className="text-ink">Fase 3:</b> fotos privadas y comparador deslizante.</li>
+          <li><b className="text-ink">Fase 4:</b> resúmenes para analizar con una IA, solo si tú lo decides.</li>
+        </ul>
+      </Card>
+    </Page>
+  )
+}
+
+export function Profile() {
+  const profile = useProfile()
+  const [theme, setTheme] = useState(localStorage.getItem('theme') ?? 'system')
+  if (!profile) return null
+  const upd = (patch: Partial<typeof profile>) => db.profile.update('me', patch)
+  const applyTheme = (t: string) => {
+    setTheme(t)
+    localStorage.setItem('theme', t)
+    const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+    document.documentElement.classList.toggle('dark', dark)
+  }
+  return (
+    <Page title="Perfil" back>
+      <Card className="space-y-4">
+        <Field label="Nombre (opcional)"><Input value={profile.name ?? ''} onChange={(e) => upd({ name: e.target.value || undefined })} /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Altura (cm)"><Input inputMode="numeric" value={profile.heightCm ?? ''} onChange={(e) => upd({ heightCm: parseNum(e.target.value) })} /></Field>
+          <Field label="Año de nacimiento"><Input inputMode="numeric" value={profile.birthYear ?? ''} onChange={(e) => upd({ birthYear: parseNum(e.target.value) })} /></Field>
+        </div>
+      </Card>
+      <Card className="space-y-4">
+        <Field label="Readaptación hasta" hint="Mientras dure: 2 series por ejercicio, 3–4 RIR y sin sugerencias de subir carga.">
+          <Input type="date" value={profile.readaptationUntil} onChange={(e) => upd({ readaptationUntil: e.target.value })} />
+        </Field>
+        <Field label="Primera evaluación"><Input type="date" value={profile.firstEvaluation} onChange={(e) => upd({ firstEvaluation: e.target.value })} /></Field>
+      </Card>
+      <Card className="space-y-2">
+        <Field label="Alergias" hint="Se excluirán de menús y recetas (fase 2). Revisa siempre etiquetas: puede haber trazas o ingredientes ocultos en productos preparados.">
+          <Input value={profile.allergies.join(', ')} onChange={(e) => upd({ allergies: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
+        </Field>
+      </Card>
+      <Card>
+        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-muted"><Moon size={16} /> Tema</div>
+        <Chips value={theme} onChange={applyTheme} options={[{ value: 'system', label: 'Automático' }, { value: 'dark', label: 'Oscuro' }, { value: 'light', label: 'Claro' }]} />
+      </Card>
+    </Page>
+  )
+}
+
+export function DataScreen() {
+  const profile = useProfile()
+  const counts = useLiveQuery(async () => ({
+    sessions: await db.sessions.count(), sets: await db.sets.count(), evals: await db.evaluations.count(), pains: await db.pains.count(), weights: await db.weights.count(),
+  }))
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [msg, setMsg] = useState<string>()
+  const [confirmText, setConfirmText] = useState('')
+  const [persisted, setPersisted] = useState<boolean>()
+  useEffect(() => { navigator.storage?.persisted?.().then(setPersisted).catch(() => {}) }, [])
+  if (!profile || !counts) return null
+  const days = profile.lastBackupAt ? daysBetween(profile.lastBackupAt.slice(0, 10), todayStr()) : undefined
+
+  return (
+    <Page title="Datos" back>
+      <Banner tone={days === undefined || days >= 7 ? 'warn' : 'accent'}>
+        Tus datos se guardan <b>solo en este dispositivo</b>. Si borras la app de la pantalla de inicio o los datos de Safari, se pierden. Haz una copia cada semana y guárdala en Archivos o iCloud Drive.
+        <div className="mt-1">{profile.lastBackupAt ? `Última copia: ${fmtDate(profile.lastBackupAt.slice(0, 10))}.` : 'Aún no hay ninguna copia.'}</div>
+      </Banner>
+      <Card>
+        <div className="text-sm text-muted">{counts.sessions} entrenos · {counts.sets} series · {counts.evals} evaluaciones · {counts.weights} pesajes · {counts.pains} molestias</div>
+        {persisted === false && <div className="mt-1 text-xs text-muted">Almacenamiento persistente no concedido por el navegador: las copias son aún más importantes.</div>}
+      </Card>
+      <Button size="lg" full onClick={async () => { if (await backupNow()) setMsg('Copia creada.') }}><Download size={18} /> Hacer copia (JSON)</Button>
+
+      <SectionTitle>Exportar a hoja de cálculo (CSV)</SectionTitle>
+      <div className="grid grid-cols-3 gap-2">
+        {(['series', 'evaluaciones', 'molestias'] as const).map((k) => (
+          <Button key={k} variant="secondary" size="sm" onClick={() => exportCSV(k)}><FileSpreadsheet size={16} /> {k[0].toUpperCase() + k.slice(1)}</Button>
+        ))}
+      </div>
+
+      <SectionTitle>Restaurar</SectionTitle>
+      <Button variant="secondary" full onClick={() => fileRef.current?.click()}><Upload size={18} /> Importar copia (JSON)</Button>
+      <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={async (e) => {
+        const f = e.target.files?.[0]
+        e.target.value = ''
+        if (!f) return
+        if (!confirm('Importar reemplaza TODOS los datos actuales por los de la copia. ¿Continuar?')) return
+        try { await importAll(await f.text()); setMsg('Copia restaurada.') } catch (err) { setMsg((err as Error).message) }
+      }} />
+      {msg && <Banner tone="accent">{msg}</Banner>}
+
+      <SectionTitle>Eliminar todos los datos</SectionTitle>
+      <Card className="space-y-3">
+        <p className="text-sm text-muted">Borra entrenos, medidas, molestias y ajustes de este dispositivo. No se puede deshacer. Escribe <b className="text-ink">BORRAR</b> para confirmar.</p>
+        <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="BORRAR" />
+        <Button variant="danger" full disabled={confirmText !== 'BORRAR'} onClick={async () => { await wipeAll(); location.replace(location.pathname) }}><Trash2 size={18} /> Eliminar todo</Button>
+      </Card>
+    </Page>
+  )
+}
+
+export function Rir() {
+  return (
+    <Page title="RIR y progresión" back>
+      <Card className="space-y-3 text-[15px] leading-relaxed">
+        <p><b>RIR = repeticiones en reserva.</b> Cuántas repeticiones más podrías haber hecho con buena técnica al terminar la serie.</p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li><b>RIR 0</b>: no podías hacer ni una más (fallo).</li>
+          <li><b>RIR 1–2</b>: quedaban 1–2. Zona de trabajo habitual.</li>
+          <li><b>RIR 3–4</b>: cómodo. Es lo que toca en readaptación.</li>
+        </ul>
+        <p>No hace falta entrenar al fallo para progresar, y evitarlo reduce la fatiga y el riesgo de molestias.</p>
+      </Card>
+      <Card className="space-y-3 text-[15px] leading-relaxed">
+        <p><b>Doble progresión.</b> Mantén el peso hasta completar el máximo del rango en todas las series; entonces sube un poco la carga y vuelve al mínimo.</p>
+        <div className="tabular rounded-xl bg-surface-2 p-3 text-sm">
+          Press inclinado 3 × 8–10<br />
+          Sesión 1: 8 · 8 · 8<br />
+          Sesión 2: 9 · 8 · 8<br />
+          Sesión 3: 10 · 9 · 8<br />
+          Sesión 4: 10 · 10 · 10 → sube carga
+        </div>
+        <p>Solo se sugiere subir si además la técnica fue buena, el RIR adecuado y <b>no hay molestias recientes</b>. Una repetición más también es progreso.</p>
+      </Card>
+    </Page>
+  )
+}
+
+export function About() {
+  return (
+    <Page title="Sobre la app" back>
+      <Card className="space-y-3 text-[15px] leading-relaxed">
+        <p>App personal de entrenamiento y evolución. Funciona sin conexión y no tiene servidor: todo se guarda en este dispositivo.</p>
+        <p>No diagnostica lesiones, no estima porcentajes de grasa y no puntúa el aspecto físico. Las sugerencias son orientativas y se basan solo en lo que registras.</p>
+        <p>Si una molestia es intensa, empeora o persiste, consulta con un profesional sanitario.</p>
+      </Card>
+    </Page>
+  )
+}

@@ -1,0 +1,72 @@
+import { useNavigate } from 'react-router'
+import { Play, Plus, History, BookOpen, Pencil, HelpCircle } from 'lucide-react'
+import { Page, Card, Button, SectionTitle, List, Row, Banner } from '../components/ui'
+import { estimateMinutes, isReadaptation, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile } from '../lib/data'
+import { weekdayName, todayStr } from '../lib/dates'
+import { fmtTarget } from '../lib/sets'
+import { targetSetsFor } from '../lib/progression'
+
+export default function Train() {
+  const nav = useNavigate()
+  const routine = useActiveRoutine()
+  const exMap = useExerciseMap()
+  const profile = useProfile()
+  const active = useActiveSession()
+  if (!routine || !exMap || !profile) return null
+  const readapt = isReadaptation(profile.readaptationUntil, todayStr())
+
+  const go = async (dayKey?: string) => {
+    if (active) return nav(`/session/${active.id}`)
+    const day = routine.days.find((d) => d.key === dayKey)
+    const id = await startSession(routine, day, readapt)
+    nav(`/session/${id}`)
+  }
+
+  return (
+    <Page title="Entreno" subtitle={`${routine.name} · v${routine.version}`}>
+      {active && <Banner tone="accent">Tienes un entreno en curso ({active.dayName}). <button className="font-semibold text-accent" onClick={() => nav(`/session/${active.id}`)}>Continuar</button></Banner>}
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="secondary" onClick={() => nav('/history')}><History size={18} /> Historial</Button>
+        <Button variant="secondary" onClick={() => nav('/library')}><BookOpen size={18} /> Ejercicios</Button>
+      </div>
+
+      <SectionTitle action={<button className="flex items-center gap-1 text-sm text-accent" onClick={() => nav('/routine')}><Pencil size={14} /> Editar</button>}>Rutina semanal</SectionTitle>
+      {routine.days.map((day) => {
+        const min = estimateMinutes(day.items, exMap, readapt)
+        return (
+          <Card key={day.key}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-muted">{weekdayName(day.weekday)}</div>
+                <div className="text-xl font-semibold">{day.name}</div>
+                <div className={`text-sm ${min > 75 ? 'text-warn' : 'text-muted'}`}>
+                  ≈ {min} min{min > 75 && ' · supera tus 75 min'}
+                </div>
+              </div>
+              <Button size="sm" onClick={() => go(day.key)} disabled={!!active}><Play size={16} /> Empezar</Button>
+            </div>
+            <div className="mt-3 space-y-1.5">
+              {day.items.map((it, i) => {
+                const ex = exMap.get(it.exerciseId)
+                if (!ex) return null
+                return (
+                  <button key={i} onClick={() => nav(`/exercise/${ex.id}`)} className="flex w-full items-baseline justify-between gap-3 text-left text-sm">
+                    <span className="truncate">{ex.name}</span>
+                    <span className="tabular shrink-0 text-muted">{fmtTarget(ex, it, targetSetsFor(it.sets, readapt))}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </Card>
+        )
+      })}
+
+      <Button variant="secondary" full onClick={() => go()} disabled={!!active}><Plus size={18} /> Sesión libre</Button>
+
+      <List>
+        <Row icon={<HelpCircle size={18} />} label="Qué es el RIR y cómo progresar" onClick={() => nav('/rir')} />
+      </List>
+    </Page>
+  )
+}

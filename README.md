@@ -1,0 +1,43 @@
+# Mi Entreno
+
+App personal de entrenamiento, evolución física y salud. Es una PWA: se instala en el iPhone desde Safari y funciona sin conexión. **No hay servidor: los datos viven solo en el dispositivo** (IndexedDB).
+
+## Instalar en el iPhone
+
+1. Abre la dirección de la app en **Safari** (no en Chrome).
+2. Botón **Compartir** → **Añadir a pantalla de inicio**.
+3. Ábrela siempre desde ese icono. Los datos del icono y los de Safari son independientes.
+
+## Copias de seguridad
+
+- *Más → Copias de seguridad y datos → Hacer copia*: genera un JSON. Guárdalo en Archivos o iCloud Drive.
+- Haz una copia cada semana. Si borras el icono de la pantalla de inicio, los datos se pierden.
+- *Importar copia* restaura todo (reemplaza lo que haya).
+
+## Desarrollo (en el PC)
+
+```
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # comprueba tipos y genera dist/
+```
+
+## Publicación
+
+Cada `git push` a `main` publica la app en GitHub Pages mediante `.github/workflows/deploy.yml`.
+En el repositorio: *Settings → Pages → Source: GitHub Actions*.
+
+## Estructura
+
+- `src/db.ts`: modelo de datos (Dexie / IndexedDB).
+- `src/seed.ts`: biblioteca de ejercicios y rutina inicial.
+- `src/lib/progression.ts`: doble progresión; con molestias recientes nunca sugiere subir carga.
+- `src/lib/pain.ts`: avisos de valoración profesional (dolor ≥ 7, empeora o persiste más de 2 semanas).
+- `src/screens/`: pantallas (Hoy, Entreno, Sesión, Progreso, Salud, Más).
+
+## Fases
+
+1. ✅ MVP: rutina, registro de series con temporizador, historial, progresión, peso, evaluaciones, molestias y copias.
+2. Cardio progresivo, menús, recetas sin lentejas, lista de la compra y hábitos.
+3. Fotos privadas y comparador deslizante.
+4. Resúmenes para analizar con una IA (opcional, con consentimiento).

@@ -1,0 +1,168 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate } from 'react-router'
+import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight } from 'lucide-react'
+import { db } from '../db'
+import { WEEK_EXTRAS } from '../seed'
+import { Page, Card, Button, Banner, SectionTitle, Stat } from '../components/ui'
+import { addDays, daysBetween, fmtDate, fmtDuration, startOfWeek, todayStr, weekdayName, weekdayOf, weekdayShort } from '../lib/dates'
+import { fmtNum } from '../lib/format'
+import { estimateMinutes, isReadaptation, nextEvaluationDate, rollingAverage, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile, useWeightSeries } from '../lib/data'
+import { professionalAdvice } from '../lib/pain'
+
+export default function Today() {
+  const nav = useNavigate()
+  const today = todayStr()
+  const wd = weekdayOf(today)
+  const profile = useProfile()
+  const routine = useActiveRoutine()
+  const active = useActiveSession()
+  const exMap = useExerciseMap()
+  const weights = useWeightSeries()
+  const weekStart = startOfWeek(today)
+  const weekSessions = useLiveQuery(() => db.sessions.where('date').between(weekStart, addDays(weekStart, 6), true, true).filter((s) => s.status === 'done').toArray(), [weekStart])
+  const lastEval = useLiveQuery(() => db.evaluations.orderBy('date').last())
+  const pains = useLiveQuery(() => db.pains.toArray())
+  const counts = useLiveQuery(async () => (await db.sessions.count()) + (await db.evaluations.count()) + (await db.weights.count()))
+
+  if (!profile || !exMap || !weekSessions) return null
+
+  const readapt = isReadaptation(profile.readaptationUntil, today)
+  const todayDay = routine?.days.find((d) => d.weekday === wd)
+  const doneToday = weekSessions.find((s) => s.date === today)
+  const nextDay = routine?.days
+    .map((d) => ({ d, diff: (d.weekday - wd + 7) % 7 || 7 }))
+    .sort((a, b) => a.diff - b.diff)[0]
+  const gymDays = routine?.days.length ?? 3
+
+  const avg = weights && weights.length ? rollingAverage(weights).at(-1) : undefined
+  const nextEval = nextEvaluationDate(profile.firstEvaluation, lastEval?.date)
+  const evalIn = daysBetween(today, nextEval)
+  const advice = pains ? professionalAdvice(pains) : []
+  const backupDays = profile.lastBackupAt ? daysBetween(profile.lastBackupAt.slice(0, 10), today) : undefined
+  const needsBackup = (counts ?? 0) > 0 && (backupDays === undefined || backupDays >= 7)
+
+  const begin = async () => {
+    const id = await startSession(routine, todayDay, readapt)
+    nav(`/session/${id}`)
+  }
+
+  return (
+    <Page title="Hoy" subtitle={`${weekdayName(wd)}, ${fmtDate(today, false)}`}>
+      {active && (
+        <Card onClick={() => nav(`/session/${active.id}`)} className="border-accent bg-accent-soft">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-ink"><Play size={18} /></span>
+            <div className="flex-1">
+              <div className="font-semibold">Entreno en curso · {active.dayName}</div>
+              <div className="text-sm text-muted">Empezado hace {fmtDuration(Date.now() - new Date(active.startedAt).getTime())}</div>
+            </div>
+            <ChevronRight className="text-muted" />
+          </div>
+        </Card>
+      )}
+
+      {!active && (
+        <Card>
+          {todayDay ? (
+            <>
+              <div className="text-xs font-semibold uppercase tracking-wider text-accent">Entreno de hoy</div>
+              <div className="mt-1 text-2xl font-semibold">{todayDay.name}</div>
+              <div className="mt-1 text-sm text-muted">
+                {todayDay.items.length} ejercicios · ≈ {estimateMinutes(todayDay.items, exMap, readapt)} min
+              </div>
+              <div className="mt-4">
+                {doneToday ? (
+                  <Button variant="secondary" full onClick={() => nav(`/history/${doneToday.id}`)}><Check size={18} /> Hecho · ver sesión</Button>
+                ) : (
+                  <Button size="lg" full onClick={begin}><Play size={18} /> Empezar entrenamiento</Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted">Hoy</div>
+              <div className="mt-1 text-2xl font-semibold">{WEEK_EXTRAS[wd]?.name ?? 'Libre'}</div>
+              <div className="mt-1 text-sm text-muted">{WEEK_EXTRAS[wd]?.detail}</div>
+              {nextDay && (
+                <div className="mt-3 text-sm">Próximo entreno: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
+              )}
+              <div className="mt-4"><Button variant="secondary" full onClick={() => nav('/train')}>Entrenar otro día de la rutina</Button></div>
+            </>
+          )}
+        </Card>
+      )}
+
+      {readapt && (
+        <Banner tone="accent">
+          <b>Readaptación hasta el {fmtDate(profile.readaptationUntil, false)}.</b> 2 series por ejercicio, 3–4 repeticiones en reserva, cargas moderadas y sin llegar al fallo.
+        </Banner>
+      )}
+
+      {advice.length > 0 && (
+        <Banner tone="warn">
+          <b>Valora consultar con un profesional sanitario.</b>{' '}
+          {advice.map((a) => `${a.location}: ${a.reason}`).join('; ')}. La app no diagnostica; no subas cargas mientras tanto.
+        </Banner>
+      )}
+
+      <SectionTitle>Esta semana</SectionTitle>
+      <Card>
+        <div className="flex items-baseline justify-between">
+          <div className="text-lg font-semibold tabular">{weekSessions.length} de {gymDays} entrenos</div>
+          <button className="text-sm text-accent" onClick={() => nav('/history')}>Historial</button>
+        </div>
+        <div className="mt-3 grid grid-cols-7 gap-1.5">
+          {Array.from({ length: 7 }, (_, i) => {
+            const date = addDays(weekStart, i)
+            const d = i + 1
+            const planned = routine?.days.find((x) => x.weekday === d)
+            const done = weekSessions.some((s) => s.date === date)
+            const isToday = date === today
+            return (
+              <div key={i} className="flex flex-col items-center gap-1">
+                <span className={`text-[11px] ${isToday ? 'font-semibold text-ink' : 'text-muted'}`}>{weekdayShort(d)}</span>
+                <span className={`grid size-9 place-items-center rounded-full text-[11px] font-semibold ${
+                  done ? 'bg-accent text-accent-ink' : planned ? 'border-2 border-accent/50 text-accent' : 'bg-surface-2 text-muted'
+                } ${isToday ? 'ring-2 ring-ink/30 ring-offset-2 ring-offset-surface' : ''}`}>
+                  {done ? <Check size={16} /> : planned ? planned.name.slice(0, 1) : '·'}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      </Card>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Card onClick={() => nav('/progress')}>
+          <Stat label="Peso (media 7 días)" value={avg ? `${fmtNum(avg.value)} kg` : '—'} sub={avg ? fmtDate(avg.date) : 'Sin registros'} />
+        </Card>
+        <Card onClick={() => nav('/evaluation/new')}>
+          <Stat label="Próxima evaluación" value={evalIn <= 0 ? (evalIn === 0 ? 'Hoy' : 'Pendiente') : evalIn === 1 ? 'Mañana' : `En ${evalIn} días`} sub={fmtDate(nextEval)} />
+        </Card>
+      </div>
+
+      {needsBackup && (
+        <Banner tone="warn">
+          <div className="flex items-center gap-3">
+            <span className="flex-1">{backupDays === undefined ? 'Aún no has hecho ninguna copia de seguridad.' : `Última copia hace ${backupDays} días.`} Tus datos solo están en este dispositivo.</span>
+            <Button size="sm" variant="secondary" onClick={() => nav('/data')}><Download size={16} /> Copia</Button>
+          </div>
+        </Banner>
+      )}
+
+      <SectionTitle>Accesos rápidos</SectionTitle>
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { label: 'Peso', icon: Scale, to: '/progress?peso=1' },
+          { label: 'Molestia', icon: Activity, to: '/pain/new' },
+          { label: 'Medidas', icon: Ruler, to: '/evaluation/new' },
+        ].map(({ label, icon: Icon, to }) => (
+          <Card key={label} onClick={() => nav(to)} className="flex flex-col items-center gap-2 py-4 text-center">
+            <Icon size={22} className="mx-auto text-accent" />
+            <span className="text-sm font-medium">{label}</span>
+          </Card>
+        ))}
+      </div>
+    </Page>
+  )
+}

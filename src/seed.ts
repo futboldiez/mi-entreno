@@ -1,0 +1,372 @@
+import { db, type Exercise, type Routine } from './db'
+import { nowIso } from './lib/dates'
+
+const C = (e: Omit<Exercise, 'kind' | 'restSec' | 'unit'> & Partial<Pick<Exercise, 'restSec' | 'unit'>>): Exercise =>
+  ({ kind: 'compound', restSec: 180, unit: 'reps', ...e })
+const I = (e: Omit<Exercise, 'kind' | 'restSec' | 'unit'> & Partial<Pick<Exercise, 'restSec' | 'unit'>>): Exercise =>
+  ({ kind: 'isolation', restSec: 75, unit: 'reps', ...e })
+const S = (e: Omit<Exercise, 'kind' | 'restSec' | 'unit'> & Partial<Pick<Exercise, 'restSec' | 'unit'>>): Exercise =>
+  ({ kind: 'stability', restSec: 45, unit: 'reps', ...e })
+
+const LUMBAR = 'Si reproduce la molestia lumbar, para y sustitúyelo. Registra la molestia.'
+const RODILLA = 'Si notas crujidos con dolor o sensación extraña en la rodilla, reduce el recorrido o sustitúyelo.'
+
+export const BUILTIN_EXERCISES: Exercise[] = [
+  // ——— Pecho ———
+  C({
+    id: 'press-inclinado-mancuernas', name: 'Press inclinado con mancuernas',
+    primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
+    cues: ['Banco a 30° aprox.; más inclinación carga más el hombro.', 'Escápulas juntas y hacia abajo, pies firmes.', 'Baja controlado hasta notar estiramiento del pecho; codos a unos 45–60° del tronco.', 'Sube sin chocar las mancuernas arriba.'],
+    mistakes: ['Abrir los codos a 90° (estrés en el hombro).', 'Rebotar abajo o acortar el recorrido al subir peso.', 'Despegar los glúteos del banco.'],
+    warnings: ['Va primero en el día porque es la prioridad de pecho.'],
+    alternatives: ['press-inclinado-maquina', 'press-plano-mancuernas'],
+  }),
+  C({
+    id: 'press-plano-mancuernas', name: 'Press plano con mancuernas',
+    primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
+    cues: ['Escápulas retraídas, ligero arco natural, pies en el suelo.', 'Baja hasta la altura del pecho con control.', 'Antebrazos verticales durante todo el recorrido.'],
+    mistakes: ['Bajar demasiado rápido y rebotar.', 'Perder la tensión de las escápulas al final de la serie.'],
+    warnings: ['Si los brazos limitan antes que el pecho, revisa el volumen total de empuje.'],
+    alternatives: ['press-pecho-maquina', 'press-inclinado-mancuernas'],
+  }),
+  C({
+    id: 'press-inclinado-maquina', name: 'Press inclinado en máquina', restSec: 150,
+    primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
+    cues: ['Ajusta el asiento para que las asas queden a la altura del pecho alto.', 'Escápulas pegadas al respaldo.'],
+    mistakes: ['Asiento demasiado bajo: carga el hombro.'], warnings: [],
+    alternatives: ['press-inclinado-mancuernas', 'press-pecho-maquina'],
+  }),
+  C({
+    id: 'press-pecho-maquina', name: 'Press de pecho en máquina', restSec: 150,
+    primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
+    cues: ['Asas a la altura media del pecho.', 'Empuja sin despegar la espalda.'],
+    mistakes: ['Bloquear los codos de golpe.'], warnings: [],
+    alternatives: ['press-plano-mancuernas', 'press-inclinado-maquina'],
+  }),
+  I({
+    id: 'aperturas-pec-deck', name: 'Aperturas en pec deck',
+    primary: ['Pecho'], secondary: ['Deltoide anterior'],
+    cues: ['Codos ligeramente flexionados y fijos.', 'Abre hasta notar estiramiento sin forzar el hombro.'],
+    mistakes: ['Convertirlo en un press doblando los codos.'], warnings: [],
+    alternatives: ['press-pecho-maquina'],
+  }),
+  // ——— Espalda ———
+  C({
+    id: 'jalon-neutro', name: 'Jalón al pecho con agarre neutro', restSec: 150,
+    primary: ['Dorsal'], secondary: ['Bíceps', 'Espalda media'],
+    cues: ['Agarre neutro o algo cerrado (te ayudaba a notar el dorsal).', 'Antes de tirar, baja los hombros alejándolos de las orejas.', 'Lleva los codos hacia los bolsillos, no hacia atrás.', 'Sube controlado hasta estirar del todo.'],
+    mistakes: ['Echar el tronco muy atrás y tirar con impulso.', 'Tirar solo con los brazos sin deprimir la escápula.', 'Usar tanto peso que no completas el recorrido.'],
+    warnings: ['Si no notas la espalda, baja la carga y mejora el control; el progreso se mide por ejecución y rendimiento.'],
+    alternatives: ['jalon-unilateral', 'dominadas-asistidas'],
+  }),
+  I({
+    id: 'jalon-unilateral', name: 'Jalón unilateral en polea', restSec: 90, perSide: true,
+    primary: ['Dorsal'], secondary: ['Bíceps'],
+    cues: ['Tira el codo hacia la cadera.', 'Útil para corregir diferencias entre lados.'],
+    mistakes: ['Girar el tronco para ganar recorrido.'], warnings: [],
+    alternatives: ['jalon-neutro'],
+  }),
+  C({
+    id: 'dominadas-asistidas', name: 'Dominadas asistidas', assisted: true,
+    primary: ['Dorsal'], secondary: ['Bíceps', 'Espalda media', 'Core'],
+    cues: ['El peso que apuntas es la asistencia: menos asistencia = más progreso.', 'Empieza desde brazos estirados y hombros activos.', 'Sube hasta que la barbilla pase la barra sin balanceo.'],
+    mistakes: ['Medio recorrido.', 'Balancear las piernas para subir.'],
+    warnings: ['No fuerces repeticiones al fallo durante la readaptación.'],
+    alternatives: ['jalon-neutro', 'dominadas'],
+  }),
+  C({
+    id: 'dominadas', name: 'Dominadas',
+    primary: ['Dorsal'], secondary: ['Bíceps', 'Espalda media', 'Core'],
+    cues: ['El peso es lastre opcional (déjalo vacío si no usas).', 'Recorrido completo y controlado.'],
+    mistakes: ['Kipping o balanceo.'], warnings: ['Si haces menos de 5 limpias, usa asistencia o rangos más bajos.'],
+    alternatives: ['dominadas-asistidas', 'jalon-neutro'],
+  }),
+  C({
+    id: 'remo-pecho-apoyado', name: 'Remo con pecho apoyado', restSec: 150,
+    primary: ['Espalda media', 'Dorsal'], secondary: ['Deltoide posterior', 'Bíceps'],
+    cues: ['Máquina o banco inclinado con el pecho apoyado todo el tiempo.', 'Inicia el movimiento juntando escápulas, luego tira con los codos.', 'Pausa de 1 s arriba.'],
+    mistakes: ['Despegar el pecho para ayudarte.', 'Encoger los hombros hacia las orejas.'],
+    warnings: ['Opción preferente mientras haya molestia lumbar: el apoyo descarga la zona.'],
+    alternatives: ['remo-mancuerna-banco', 'remo-sentado-polea'],
+  }),
+  C({
+    id: 'remo-mancuerna-banco', name: 'Remo con mancuerna apoyado en banco', restSec: 120, perSide: true,
+    primary: ['Dorsal', 'Espalda media'], secondary: ['Bíceps', 'Deltoide posterior'],
+    cues: ['Mano y rodilla en el banco, espalda neutra.', 'Lleva la mancuerna hacia la cadera.'],
+    mistakes: ['Rotar el tronco para subir más peso.'], warnings: [LUMBAR],
+    alternatives: ['remo-pecho-apoyado'],
+  }),
+  C({
+    id: 'remo-sentado-polea', name: 'Remo sentado en polea (agarre neutro)', restSec: 150,
+    primary: ['Espalda media', 'Dorsal'], secondary: ['Bíceps', 'Deltoide posterior'],
+    cues: ['Tronco quieto y erguido.', 'Tira hacia el abdomen juntando escápulas.'],
+    mistakes: ['Balancear el tronco adelante y atrás.'],
+    warnings: ['Si notas la zona lumbar, mejor el remo con pecho apoyado.'],
+    alternatives: ['remo-pecho-apoyado'],
+  }),
+  // ——— Hombro ———
+  I({
+    id: 'elevaciones-laterales', name: 'Elevaciones laterales con mancuernas',
+    primary: ['Deltoide lateral'], secondary: [],
+    cues: ['Codos ligeramente flexionados, sube hasta la altura de los hombros.', 'Piensa en llevar las manos hacia las paredes, no hacia arriba.', 'Baja en 2–3 segundos.'],
+    mistakes: ['Usar impulso con el tronco.', 'Encoger los trapecios.', 'Subir más allá de la horizontal sin control.'],
+    warnings: ['Prioridad del plan: progresa con repeticiones antes que con peso.'],
+    alternatives: ['elevaciones-laterales-polea'],
+  }),
+  I({
+    id: 'elevaciones-laterales-polea', name: 'Elevaciones laterales en polea', perSide: true,
+    primary: ['Deltoide lateral'], secondary: [],
+    cues: ['Polea baja, cable por delante o detrás del cuerpo.', 'Tensión constante durante todo el recorrido.'],
+    mistakes: ['Inclinarse para ayudarse.'], warnings: [],
+    alternatives: ['elevaciones-laterales'],
+  }),
+  I({
+    id: 'reverse-pec-deck', name: 'Reverse pec deck',
+    primary: ['Deltoide posterior'], secondary: ['Espalda media'],
+    cues: ['Brazos casi estirados, abre en arco.', 'No juntes escápulas en exceso: el objetivo es el deltoide posterior.'],
+    mistakes: ['Demasiado peso y recorrido corto.'], warnings: [],
+    alternatives: ['pajaros-mancuernas', 'face-pull'],
+  }),
+  I({
+    id: 'pajaros-mancuernas', name: 'Pájaros con pecho apoyado',
+    primary: ['Deltoide posterior'], secondary: ['Espalda media'],
+    cues: ['Pecho apoyado en banco inclinado.', 'Abre los brazos en arco con codos ligeramente flexionados.'],
+    mistakes: ['Tirar con impulso.'], warnings: [],
+    alternatives: ['reverse-pec-deck', 'face-pull'],
+  }),
+  I({
+    id: 'face-pull', name: 'Face pull en polea',
+    primary: ['Deltoide posterior'], secondary: ['Espalda media'],
+    cues: ['Polea a la altura de la cara, cuerda.', 'Tira hacia la frente separando las manos.'],
+    mistakes: ['Echar el cuerpo atrás.'], warnings: [],
+    alternatives: ['reverse-pec-deck'],
+  }),
+  // ——— Brazos ———
+  I({
+    id: 'curl-bayesiano', name: 'Curl bayesiano en polea', restSec: 90, perSide: true,
+    primary: ['Bíceps'], secondary: ['Antebrazo'],
+    cues: ['De espaldas a la polea baja, brazo ligeramente por detrás del cuerpo.', 'El codo no se adelanta durante el curl.', 'Estira del todo abajo.'],
+    mistakes: ['Mover el hombro para completar el curl.'], warnings: [],
+    alternatives: ['curl-inclinado-mancuernas', 'curl-polea'],
+  }),
+  I({
+    id: 'curl-inclinado-mancuernas', name: 'Curl inclinado con mancuernas', restSec: 90,
+    primary: ['Bíceps'], secondary: [],
+    cues: ['Banco a 45–60°, brazos colgando.', 'Sube sin adelantar los codos.'],
+    mistakes: ['Acortar el estiramiento abajo.'], warnings: [],
+    alternatives: ['curl-bayesiano'],
+  }),
+  I({
+    id: 'curl-polea', name: 'Curl de bíceps en polea baja', restSec: 90,
+    primary: ['Bíceps'], secondary: ['Antebrazo'],
+    cues: ['Codos pegados al tronco.', 'Controla la bajada.'], mistakes: ['Balancear el cuerpo.'], warnings: [],
+    alternatives: ['curl-bayesiano'],
+  }),
+  I({
+    id: 'curl-martillo', name: 'Curl martillo', restSec: 90,
+    primary: ['Braquial', 'Antebrazo'], secondary: ['Bíceps'],
+    cues: ['Agarre neutro (pulgares arriba).', 'Codos fijos al costado.'],
+    mistakes: ['Girar el tronco para subir.'], warnings: [],
+    alternatives: ['curl-martillo-cuerda'],
+  }),
+  I({
+    id: 'curl-martillo-cuerda', name: 'Curl martillo en polea con cuerda', restSec: 90,
+    primary: ['Braquial', 'Antebrazo'], secondary: ['Bíceps'],
+    cues: ['Polea baja con cuerda, agarre neutro.'], mistakes: ['Adelantar los codos.'], warnings: [],
+    alternatives: ['curl-martillo'],
+  }),
+  I({
+    id: 'triceps-cuerda', name: 'Extensión de tríceps en polea con cuerda',
+    primary: ['Tríceps'], secondary: [],
+    cues: ['Codos pegados y quietos.', 'Abre la cuerda abajo y estira del todo.'],
+    mistakes: ['Mover los codos hacia delante y atrás.', 'Inclinarse sobre la polea para empujar con el cuerpo.'],
+    warnings: [], alternatives: ['triceps-barra-polea', 'extension-triceps-sobre-cabeza'],
+  }),
+  I({
+    id: 'triceps-barra-polea', name: 'Extensión de tríceps en polea con barra',
+    primary: ['Tríceps'], secondary: [],
+    cues: ['Codos fijos al costado.'], mistakes: ['Cargar con los hombros.'], warnings: [],
+    alternatives: ['triceps-cuerda'],
+  }),
+  I({
+    id: 'press-frances', name: 'Press francés', restSec: 90,
+    primary: ['Tríceps'], secondary: [],
+    cues: ['Barra Z o mancuernas, tumbado en banco.', 'Baja hacia la frente o por detrás de la cabeza con codos estables.'],
+    mistakes: ['Abrir los codos.', 'Convertirlo en un press de pecho.'],
+    warnings: ['Si molestan los codos, cambia a extensión en polea.'],
+    alternatives: ['extension-triceps-sobre-cabeza', 'triceps-cuerda'],
+  }),
+  I({
+    id: 'extension-triceps-sobre-cabeza', name: 'Extensión de tríceps sobre la cabeza en polea', restSec: 90,
+    primary: ['Tríceps'], secondary: [],
+    cues: ['De espaldas a la polea, codos apuntando al frente.', 'Estira del todo arriba.'],
+    mistakes: ['Arquear la zona lumbar.'], warnings: [],
+    alternatives: ['press-frances', 'triceps-cuerda'],
+  }),
+  // ——— Pierna ———
+  C({
+    id: 'prensa', name: 'Prensa de piernas',
+    primary: ['Cuádriceps', 'Glúteo'], secondary: ['Femoral'],
+    cues: ['Zona lumbar y glúteos pegados al respaldo todo el recorrido.', 'Baja hasta donde mantengas la pelvis sin despegar.', 'Rodillas en la línea de los pies.'],
+    mistakes: ['Bajar tanto que la pelvis se despega (estrés lumbar).', 'Bloquear las rodillas de golpe arriba.'],
+    warnings: [LUMBAR, 'Empieza con poco volumen: antes las agujetas de pierna te duraban hasta dos semanas.'],
+    alternatives: ['hack-squat', 'sentadilla-bulgara'],
+  }),
+  C({
+    id: 'hack-squat', name: 'Hack squat',
+    primary: ['Cuádriceps'], secondary: ['Glúteo'],
+    cues: ['Espalda apoyada, pies a la anchura de cadera.', 'Baja controlado.'],
+    mistakes: ['Despegar los talones.'], warnings: [RODILLA],
+    alternatives: ['prensa'],
+  }),
+  C({
+    id: 'sentadilla-bulgara', name: 'Sentadilla búlgara', restSec: 120, perSide: true,
+    primary: ['Cuádriceps', 'Glúteo'], secondary: ['Femoral'],
+    cues: ['Pie trasero apoyado en un banco, tronco ligeramente inclinado.', 'Baja recto, la rodilla delantera sigue la punta del pie.'],
+    mistakes: ['Paso demasiado corto (rodilla muy adelantada).'], warnings: [RODILLA, 'Te gustaba, pero no es obligatoria si molesta.'],
+    alternatives: ['prensa'],
+  }),
+  I({
+    id: 'curl-femoral-sentado', name: 'Curl femoral sentado', restSec: 90,
+    primary: ['Femoral'], secondary: [],
+    cues: ['Ajusta el rodillo justo encima del tobillo.', 'Controla la vuelta, no dejes que el peso caiga.'],
+    mistakes: ['Despegar la cadera del asiento.'], warnings: [],
+    alternatives: ['curl-femoral-tumbado'],
+  }),
+  I({
+    id: 'curl-femoral-tumbado', name: 'Curl femoral tumbado', restSec: 90,
+    primary: ['Femoral'], secondary: [],
+    cues: ['Cadera pegada al banco.'], mistakes: ['Arquear la zona lumbar para subir.'], warnings: [LUMBAR],
+    alternatives: ['curl-femoral-sentado'],
+  }),
+  C({
+    id: 'hip-thrust', name: 'Hip thrust', restSec: 120,
+    primary: ['Glúteo'], secondary: ['Femoral'],
+    cues: ['Espalda alta apoyada en el banco, barbilla recogida.', 'Sube hasta alinear tronco y muslos; aprieta glúteos.', 'Costillas abajo: el movimiento sale de la cadera.'],
+    mistakes: ['Hiperextender la zona lumbar arriba.'], warnings: [LUMBAR],
+    alternatives: ['puente-gluteo'],
+  }),
+  I({
+    id: 'puente-gluteo', name: 'Puente de glúteo',
+    primary: ['Glúteo'], secondary: ['Femoral'],
+    cues: ['Tumbado, pies cerca de los glúteos, sube la cadera sin arquear la espalda.'],
+    mistakes: ['Empujar con la zona lumbar.'], warnings: [],
+    alternatives: ['hip-thrust'],
+  }),
+  I({
+    id: 'extension-cuadriceps', name: 'Extensión de cuádriceps',
+    primary: ['Cuádriceps'], secondary: [],
+    cues: ['Rodilla alineada con el eje de la máquina.', 'Pausa breve arriba, baja controlado.'],
+    mistakes: ['Lanzar el peso con impulso.'], warnings: [RODILLA],
+    alternatives: ['prensa'],
+  }),
+  I({
+    id: 'gemelos-maquina', name: 'Gemelos en máquina', restSec: 60,
+    primary: ['Gemelo'], secondary: [],
+    cues: ['Recorrido completo: estira abajo 1 s, sube del todo.'], mistakes: ['Rebotar.'], warnings: [],
+    alternatives: ['gemelos-prensa'],
+  }),
+  I({
+    id: 'gemelos-prensa', name: 'Gemelos en prensa', restSec: 60,
+    primary: ['Gemelo'], secondary: [],
+    cues: ['Solo la punta de los pies en la plataforma.'], mistakes: ['Doblar las rodillas.'], warnings: [],
+    alternatives: ['gemelos-maquina'],
+  }),
+  // ——— Core y estabilidad ———
+  S({
+    id: 'bird-dog', name: 'Bird dog', bodyweight: true, perSide: true,
+    primary: ['Core'], secondary: ['Lumbar', 'Glúteo'],
+    cues: ['A cuatro patas, extiende brazo y pierna contrarios sin mover la cadera.', 'Pausa de 2–3 s estirado.'],
+    mistakes: ['Arquear la espalda al estirar la pierna.'], warnings: ['Ejercicio de estabilidad: según tolerancia, sin dolor.'],
+    alternatives: ['dead-bug'],
+  }),
+  S({
+    id: 'dead-bug', name: 'Dead bug', bodyweight: true, perSide: true,
+    primary: ['Core'], secondary: [],
+    cues: ['Tumbado boca arriba, zona lumbar en contacto con el suelo.', 'Baja brazo y pierna contrarios despacio.'],
+    mistakes: ['Despegar la zona lumbar del suelo.'], warnings: ['Según tolerancia, sin dolor.'],
+    alternatives: ['bird-dog', 'pallof-press'],
+  }),
+  S({
+    id: 'pallof-press', name: 'Pallof press', perSide: true,
+    primary: ['Core'], secondary: [],
+    cues: ['De lado a la polea, empuja la cuerda al frente y resiste la rotación.', 'Pelvis y hombros mirando al frente.'],
+    mistakes: ['Dejar que el tronco gire.'], warnings: ['Según tolerancia, sin dolor.'],
+    alternatives: ['dead-bug', 'plancha-lateral'],
+  }),
+  S({
+    id: 'plancha-lateral', name: 'Plancha lateral', bodyweight: true, perSide: true, unit: 'seconds',
+    primary: ['Core'], secondary: ['Glúteo'],
+    cues: ['Codo bajo el hombro, cuerpo en línea recta.', 'Si cuesta, apoya las rodillas.'],
+    mistakes: ['Dejar caer la cadera.'], warnings: ['Según tolerancia, sin dolor.'],
+    alternatives: ['plancha-frontal', 'pallof-press'],
+  }),
+  S({
+    id: 'plancha-frontal', name: 'Plancha frontal', bodyweight: true, unit: 'seconds',
+    primary: ['Core'], secondary: [],
+    cues: ['Codos bajo los hombros, glúteos activos, costillas abajo.'], mistakes: ['Hundir la zona lumbar.'],
+    warnings: ['Según tolerancia, sin dolor.'], alternatives: ['plancha-lateral'],
+  }),
+]
+
+const item = (exerciseId: string, sets: number, repMin: number, repMax: number) => ({ exerciseId, sets, repMin, repMax })
+
+export const INITIAL_ROUTINE: Omit<Routine, 'id'> = {
+  version: 1,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  active: 1,
+  name: 'Torso / Pierna y core / Full body',
+  note: 'Versión inicial, provisional hasta la evaluación física, la valoración lumbar y conocer el equipamiento.',
+  days: [
+    {
+      key: 'torso', weekday: 1, name: 'Torso', items: [
+        item('press-inclinado-mancuernas', 3, 8, 10), item('jalon-neutro', 3, 8, 12),
+        item('press-plano-mancuernas', 3, 8, 10), item('remo-pecho-apoyado', 3, 8, 12),
+        item('elevaciones-laterales', 3, 12, 20), item('curl-bayesiano', 3, 10, 12),
+        item('triceps-cuerda', 3, 10, 15), item('bird-dog', 2, 8, 8),
+      ],
+    },
+    {
+      key: 'pierna', weekday: 3, name: 'Pierna y core', items: [
+        item('prensa', 2, 10, 12), item('curl-femoral-sentado', 2, 10, 12), item('hip-thrust', 2, 10, 12),
+        item('extension-cuadriceps', 2, 12, 15), item('gemelos-maquina', 2, 12, 20),
+        item('dead-bug', 2, 8, 8), item('pallof-press', 2, 10, 10),
+      ],
+    },
+    {
+      key: 'full', weekday: 5, name: 'Full body', items: [
+        item('dominadas-asistidas', 3, 6, 10), item('press-inclinado-mancuernas', 3, 8, 12),
+        item('prensa', 2, 10, 12), item('remo-pecho-apoyado', 3, 10, 12), item('curl-femoral-sentado', 2, 10, 12),
+        item('elevaciones-laterales', 3, 12, 20), item('reverse-pec-deck', 2, 12, 15),
+        item('curl-martillo', 3, 10, 12), item('press-frances', 3, 10, 12), item('plancha-lateral', 2, 15, 25),
+      ],
+    },
+  ],
+}
+
+/** Días sin gimnasio (fase 2 añadirá el registro de cardio). */
+export const WEEK_EXTRAS: Record<number, { name: string; detail: string }> = {
+  2: { name: 'Cardio suave', detail: 'Caminata o cardio suave.' },
+  4: { name: 'Descanso activo', detail: 'Paseo, movilidad o nada exigente.' },
+  6: { name: 'Descanso', detail: 'Recupera.' },
+  7: { name: 'Cardio progresivo', detail: 'Según tu fase del plan de cardio, sin dolor.' },
+}
+
+export async function ensureSeed() {
+  await db.transaction('rw', db.exercises, db.routines, db.profile, async () => {
+    // Los ejercicios de serie se actualizan siempre (mejoras de contenido); los propios no se tocan.
+    await db.exercises.bulkPut(BUILTIN_EXERCISES)
+    if (!(await db.profile.get('me'))) {
+      await db.profile.put({
+        id: 'me',
+        heightCm: 178,
+        allergies: ['Lentejas'],
+        readaptationUntil: '2026-12-15',
+        firstEvaluation: '2026-12-02',
+        createdAt: nowIso(),
+      })
+    }
+    if ((await db.routines.count()) === 0) await db.routines.add({ ...INITIAL_ROUTINE })
+  })
+  try { await navigator.storage?.persist?.() } catch { /* no disponible */ }
+}
