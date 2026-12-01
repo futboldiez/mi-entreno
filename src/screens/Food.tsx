@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams, useSearchParams, Navigate } from 'react-router'
-import { ChevronLeft, ChevronRight, Sparkles, Shuffle, Star, Share2, Plus, Trash2, AlertTriangle, Search, Users } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ShoppingBasket, Sparkles, Shuffle, Star, Share2, Plus, Trash2, AlertTriangle, Search, Users } from 'lucide-react'
 import { db, MEALS, type HabitDay, type Meal, type Recipe, type ShoppingItem, type Slot } from '../db'
 import { Page, Card, Button, Banner, SectionTitle, List, Row, Empty, Sheet, Chips, Field, Input, TextArea, Select } from '../components/ui'
 import { SubTabs } from '../components/TrainTabs'
 import { HabitsCard } from '../components/HabitsCard'
 import { useProfile } from '../lib/data'
 import { addDays, fmtDate, startOfWeek, todayStr, weekdayName, weekdayOf } from '../lib/dates'
-import { allergenIn, allowedRecipes, buildShopping, generatePlan, MEAL_LABEL, norm, parseIngredientLine, PORTION_GUIDE, setSlot, shoppingText, slotLabel, SLOT_CASA, SLOT_LIBRE } from '../lib/food'
+import { allergenIn, allowedRecipes, generatePlan, MEAL_LABEL, norm, parseIngredientLine, PORTION_GUIDE, setSlot, shoppingText, slotLabel, syncShopping, SLOT_CASA, SLOT_LIBRE } from '../lib/food'
 import { saveFile } from '../lib/backup'
 
 export const FoodTabs = () => <SubTabs tabs={[
@@ -38,7 +38,7 @@ function useWeekParam() {
 function WeekNav({ week, setWeek }: { week: string; setWeek: (w: string) => void }) {
   const current = startOfWeek(todayStr())
   return (
-    <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-2 py-1.5">
+    <div className="flex items-center justify-between rounded-[18px] bg-surface px-2 py-1.5">
       <button aria-label="Semana anterior" className="grid size-9 place-items-center text-muted" onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={20} /></button>
       <div className="text-center text-sm">
         <div className="font-semibold">{week === current ? 'Esta semana' : week === addDays(current, 7) ? 'Semana que viene' : `Semana del ${fmtDate(week, false)}`}</div>
@@ -59,17 +59,67 @@ function AllergyNote({ allergies }: { allergies: string[] }) {
   )
 }
 
+/**
+ * La lista de la compra de la semana, siempre al día con su menú: se rehace al abrir la pantalla
+ * y cada vez que cambia el menú o una receta (conserva lo tachado y lo añadido a mano).
+ */
+function useShopping(week: string) {
+  const plan = useLiveQuery(async () => (await db.mealPlans.get(week)) ?? null, [week])
+  const list = useLiveQuery(async () => (await db.shopping.get(week)) ?? null, [week])
+  const recipesVersion = useLiveQuery(() => db.recipes.count())
+  useEffect(() => { if (plan) syncShopping(week) }, [week, plan, recipesVersion])
+  const update = (items: ShoppingItem[]) => list && db.shopping.put({ ...list, items })
+  return { plan, list, update }
+}
+
+async function shareList(week: string, items: ShoppingItem[]) {
+  const text = `Lista de la compra (${fmtDate(week, false)})
+
+${shoppingText(items)}`
+  if (navigator.share) { try { await navigator.share({ text }) } catch { /* cancelado */ } }
+  else await saveFile('lista-compra.txt', new Blob([text], { type: 'text/plain' }))
+}
+
+/** Lista por pasillos con casillas para ir tachando en el súper. */
+function ShoppingChecklist({ items, update }: { items: ShoppingItem[]; update: (items: ShoppingItem[]) => void }) {
+  const groups = new Map<string, { item: ShoppingItem; idx: number }[]>()
+  items.forEach((item, idx) => groups.set(item.aisle, [...(groups.get(item.aisle) ?? []), { item, idx }]))
+  return (
+    <>
+      {[...groups].map(([aisle, list]) => (
+        <div key={aisle}>
+          <SectionTitle>{aisle}</SectionTitle>
+          <div className="mt-2 divide-y divide-line/70 overflow-hidden rounded-[22px] bg-surface">
+            {list.map(({ item, idx }) => (
+              <label key={idx} className="flex items-center gap-3 px-4 py-3">
+                <input type="checkbox" checked={item.checked} className="size-5 shrink-0 accent-[var(--accent-fill)]"
+                  onChange={() => update(items.map((x, k) => (k === idx ? { ...x, checked: !x.checked } : x)))} />
+                <span className={`min-w-0 flex-1 ${item.checked ? 'text-muted line-through' : ''}`}>{item.name}{item.check && <span className="text-warn"> ⚠</span>}</span>
+                <span className="tabular shrink-0 text-sm text-muted">{item.qty}</span>
+                {item.manual && <button aria-label="Quitar" className="text-muted" onClick={(e) => { e.preventDefault(); update(items.filter((_, k) => k !== idx)) }}><Trash2 size={16} /></button>}
+              </label>
+            ))}
+          </div>
+        </div>
+      ))}
+      {items.some((x) => x.check) && <p className="px-1 text-xs text-muted">⚠ Revisa la etiqueta de estos productos (lentejas como ingrediente oculto o trazas).</p>}
+    </>
+  )
+}
+
 // ——— Menú semanal ———
 export function MenuScreen() {
   const nav = useNavigate()
   const r = useRecipes()
   const [week, setWeek] = useWeekParam()
-  const plan = useLiveQuery(() => db.mealPlans.get(week), [week])
+  const { plan, list, update } = useShopping(week)
+  const shopRef = useRef<HTMLDivElement>(null)
   const [gen, setGen] = useState(false)
   const [slot, setSlotSel] = useState<{ date: string; meal: Meal } | null>(null)
   const [guide, setGuide] = useState(false)
-  if (!r) return null
+  if (!r || plan === undefined) return null
   const today = todayStr()
+  const pending = list?.items.filter((x) => !x.checked).length ?? 0
 
   return (
     <Page title="Comida">
@@ -77,7 +127,9 @@ export function MenuScreen() {
       <WeekNav week={week} setWeek={setWeek} />
       <div className="grid grid-cols-2 gap-3">
         <Button onClick={() => setGen(true)}><Sparkles size={18} /> {plan ? 'Regenerar' : 'Generar menú'}</Button>
-        <Button variant="secondary" onClick={() => nav(`/food/shopping?semana=${week}`)}>Lista de la compra</Button>
+        <Button variant="secondary" disabled={!plan} onClick={() => shopRef.current?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })}>
+          <ShoppingBasket size={18} /> {list ? `Compra · ${pending}` : 'Compra'}
+        </Button>
       </div>
       <button className="px-1 text-left text-sm text-accent" onClick={() => setGuide(true)}>¿Cuánto me pongo? Guía de raciones con la mano</button>
 
@@ -107,6 +159,23 @@ export function MenuScreen() {
         })
       )}
       <AllergyNote allergies={r.profile.allergies} />
+
+      {plan && list && (
+        <div ref={shopRef} className="scroll-mt-4 space-y-4 pt-2">
+          <div className="flex items-end justify-between gap-3 px-1">
+            <div>
+              <h2 className="font-display text-[30px]">Para comprar</h2>
+              <p className="mt-1 text-sm text-muted">
+                {list.items.length === 0 ? 'Este menú no necesita compra: solo hay comidas en casa o libres.'
+                  : pending === 0 ? 'Ya lo tienes todo.' : `${pending} ${pending === 1 ? 'cosa' : 'cosas'} para ${list.people === 1 ? '1 ración' : `${list.people} raciones`} por comida. Se actualiza al cambiar el menú.`}
+              </p>
+            </div>
+            {pending > 0 && <Button variant="secondary" size="sm" onClick={() => shareList(week, list.items)}><Share2 size={16} /> Compartir</Button>}
+          </div>
+          <ShoppingChecklist items={list.items} update={update} />
+          <button className="px-1 text-left text-sm text-accent" onClick={() => nav(`/food/shopping?semana=${week}`)}>Cambiar raciones o añadir otras cosas</button>
+        </div>
+      )}
 
       <GenerateSheet open={gen} onClose={() => setGen(false)} week={week} recipes={r.allowed} favorites={r.profile.favoriteRecipes ?? []} />
       <SlotSheet sel={slot} onClose={() => setSlotSel(null)} week={week} recipes={r.allowed} current={slot ? plan?.days[slot.date]?.[slot.meal] : undefined} />
@@ -335,67 +404,35 @@ function RecipeForm({ allergies, onDone }: { allergies: string[]; onDone: (id: s
 export function ShoppingScreen() {
   const r = useRecipes()
   const [week, setWeek] = useWeekParam()
-  const plan = useLiveQuery(async () => (await db.mealPlans.get(week)) ?? null, [week])
-  const list = useLiveQuery(async () => (await db.shopping.get(week)) ?? null, [week])
+  const { plan, list, update } = useShopping(week)
   const [newItem, setNewItem] = useState('')
   if (!r || list === undefined || plan === undefined) return null
   const people = list?.people ?? r.profile.shoppingPeople ?? 1
-
-  const regenerate = async (p = people) => {
-    if (!plan) return
-    await db.shopping.put({ weekStart: week, people: p, items: buildShopping(plan, r.map, p, list?.items) })
-  }
-  const update = (items: ShoppingItem[]) => db.shopping.put({ weekStart: week, people, items })
-  const groups = new Map<string, { item: ShoppingItem; idx: number }[]>()
-  list?.items.forEach((item, idx) => groups.set(item.aisle, [...(groups.get(item.aisle) ?? []), { item, idx }]))
   const pending = list?.items.filter((x) => !x.checked).length ?? 0
 
   return (
     <Page title="Comida">
       <FoodTabs />
       <WeekNav week={week} setWeek={setWeek} />
-      {!plan ? <Empty>Primero genera el menú de esta semana; la lista sale de ahí.</Empty> : (
+      {!plan ? <Empty>Primero genera el menú de esta semana; la lista sale de ahí y se actualiza sola.</Empty> : (
         <>
           <div className="flex items-center gap-2">
             <Users size={18} className="text-muted" />
             <span className="text-sm text-muted">Raciones por comida</span>
             <span className="flex-1" />
-            <Chips size="sm" value={people} onChange={(p) => { db.profile.update('me', { shoppingPeople: p }); regenerate(p) }} options={[1, 2, 3, 4].map((v) => ({ value: v, label: String(v) }))} />
+            <Chips size="sm" value={people} onChange={(p) => { db.profile.update('me', { shoppingPeople: p }); syncShopping(week, p) }} options={[1, 2, 3, 4].map((v) => ({ value: v, label: String(v) }))} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant={list ? 'secondary' : 'primary'} onClick={() => regenerate()}>{list ? 'Actualizar desde menú' : 'Crear lista'}</Button>
-            <Button variant="secondary" disabled={!list || pending === 0} onClick={async () => {
-              const text = `Lista de la compra (${fmtDate(week, false)})\n\n${shoppingText(list!.items)}`
-              if (navigator.share) { try { await navigator.share({ text }) } catch { /* cancelado */ } }
-              else await saveFile('lista-compra.txt', new Blob([text], { type: 'text/plain' }))
-            }}><Share2 size={18} /> Compartir</Button>
-          </div>
+          <Button variant="secondary" disabled={!list || pending === 0} onClick={() => shareList(week, list!.items)}><Share2 size={18} /> Compartir lista</Button>
         </>
       )}
       {list && (
         <>
-          <div className="px-1 text-sm text-muted">{pending} pendientes de {list.items.length}. Los ingredientes de «en casa» y «libre» no se incluyen.</div>
-          {[...groups].map(([aisle, items]) => (
-            <div key={aisle}>
-              <SectionTitle>{aisle}</SectionTitle>
-              <div className="mt-2 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
-                {items.map(({ item, idx }) => (
-                  <label key={idx} className="flex items-center gap-3 px-4 py-3">
-                    <input type="checkbox" checked={item.checked} className="size-5 shrink-0 accent-[var(--accent)]"
-                      onChange={() => update(list.items.map((x, k) => (k === idx ? { ...x, checked: !x.checked } : x)))} />
-                    <span className={`min-w-0 flex-1 ${item.checked ? 'text-muted line-through' : ''}`}>{item.name}{item.check && <span className="text-warn"> ⚠</span>}</span>
-                    <span className="tabular shrink-0 text-sm text-muted">{item.qty}</span>
-                    {item.manual && <button aria-label="Quitar" className="text-muted" onClick={(e) => { e.preventDefault(); update(list.items.filter((_, k) => k !== idx)) }}><Trash2 size={16} /></button>}
-                  </label>
-                ))}
-              </div>
-            </div>
-          ))}
+          <div className="px-1 text-sm text-muted">{pending} pendientes de {list.items.length}. Sale del menú de la semana; las comidas «en casa» y «libre» no suman.</div>
+          <ShoppingChecklist items={list.items} update={update} />
           <div className="flex gap-2">
             <Input placeholder="Añadir otra cosa" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
-            <Button disabled={!newItem.trim()} onClick={async () => { await update([...list.items, { name: newItem.trim(), qty: '', aisle: 'Otros', checked: false, manual: true }]); setNewItem('') }}><Plus size={18} /></Button>
+            <Button disabled={!newItem.trim()} aria-label="Añadir" onClick={async () => { await update([...list.items, { name: newItem.trim(), qty: '', aisle: 'Otros', checked: false, manual: true }]); setNewItem('') }}><Plus size={18} /></Button>
           </div>
-          {list.items.some((x) => x.check) && <p className="px-1 text-xs text-muted">⚠ Revisa la etiqueta de estos productos (lentejas como ingrediente oculto o trazas).</p>}
         </>
       )}
     </Page>

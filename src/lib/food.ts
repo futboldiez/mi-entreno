@@ -109,6 +109,20 @@ export function parseIngredientLine(line: string) {
   return { qty: Number(m[1].replace(',', '.')), unit: m[2]?.toLowerCase(), name: m[3].trim() }
 }
 
+/**
+ * Rehace la lista de la compra de esa semana a partir de su menú, conservando lo ya tachado y lo añadido a mano.
+ * Solo escribe si algo cambia. Sin menú, no toca nada.
+ */
+export async function syncShopping(weekStart: string, people?: number) {
+  const plan = await db.mealPlans.get(weekStart)
+  if (!plan) return
+  const [list, profile, recipes] = await Promise.all([db.shopping.get(weekStart), db.profile.get('me'), db.recipes.toArray()])
+  const p = people ?? list?.people ?? profile?.shoppingPeople ?? 1
+  const items = buildShopping(plan, new Map(recipes.map((r) => [r.id, r])), p, list?.items)
+  if (list && list.people === p && JSON.stringify(list.items) === JSON.stringify(items)) return
+  await db.shopping.put({ weekStart, people: p, items })
+}
+
 export async function setSlot(weekStart: string, date: string, meal: Meal, slot: Slot) {
   const plan = (await db.mealPlans.get(weekStart)) ?? { weekStart, days: {} }
   plan.days[date] = { ...(plan.days[date] ?? {}), [meal]: slot }
