@@ -119,6 +119,8 @@ export interface Profile {
   name?: string
   heightCm?: number
   birthYear?: number
+  /** Solo para elegir la tabla de referencia de fuerza. */
+  sex?: 'hombre' | 'mujer'
   allergies: string[]
   readaptationUntil: string
   firstEvaluation: string

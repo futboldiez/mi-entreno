@@ -54,6 +54,9 @@ export function Profile() {
           <Field label="Altura (cm)"><Input inputMode="numeric" value={profile.heightCm ?? ''} onChange={(e) => upd({ heightCm: parseNum(e.target.value) })} /></Field>
           <Field label="Año de nacimiento"><Input inputMode="numeric" value={profile.birthYear ?? ''} onChange={(e) => upd({ birthYear: parseNum(e.target.value) })} /></Field>
         </div>
+        <Field label="Tabla de referencia de fuerza" hint="Solo se usa para comparar tu fuerza por músculo (Progreso › Fuerza).">
+          <Chips value={profile.sex} onChange={(v) => upd({ sex: v })} options={[{ value: 'hombre' as const, label: 'Hombre' }, { value: 'mujer' as const, label: 'Mujer' }]} />
+        </Field>
       </Card>
       <Card className="space-y-4">
         <Field label="Readaptación hasta" hint="Mientras dure: 2 series por ejercicio, 3–4 RIR y sin sugerencias de subir carga.">
