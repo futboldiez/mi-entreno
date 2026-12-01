@@ -55,49 +55,77 @@ export default function Today() {
     nav(`/session/${id}`)
   }
 
-  return (
-    <Page title="Hoy" subtitle={`${weekdayName(wd)}, ${fmtDate(today, false)}`}>
-      {active && (
-        <Card onClick={() => nav(`/session/${active.id}`)} className="border-accent bg-accent-soft">
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 place-items-center rounded-full bg-accent text-accent-ink"><Play size={18} /></span>
-            <div className="flex-1">
-              <div className="font-semibold">Entreno en curso · {active.dayName}</div>
-              <div className="text-sm text-muted">Empezado hace {fmtDuration(Date.now() - new Date(active.startedAt).getTime())}</div>
+  const weekStrip = (
+    <div className="mt-5">
+      <div className="mb-2 flex items-baseline justify-between text-[13px] text-muted">
+        <span>Esta semana</span>
+        <button className="tabular font-semibold text-ink" onClick={() => nav('/history')}>{weekSessions.length} de {gymDays} entrenos</button>
+      </div>
+      <div className="grid grid-cols-7 gap-1.5">
+        {Array.from({ length: 7 }, (_, i) => {
+          const date = addDays(weekStart, i)
+          const d = i + 1
+          const planned = routine?.days.find((x) => x.weekday === d)
+          const done = weekSessions.some((s) => s.date === date)
+          const isToday = date === today
+          return (
+            <div key={i} className="flex flex-col items-center gap-1">
+              <span className={`grid aspect-square w-full max-w-10 place-items-center rounded-full text-[12px] font-bold ${
+                done ? 'bg-accent-fill text-accent-ink' : planned ? 'border-2 border-accent/70 text-accent' : 'bg-surface-2 text-muted'
+              } ${isToday ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`}>
+                {done ? <Check size={16} strokeWidth={3} /> : planned ? planned.name.slice(0, 1) : ''}
+              </span>
+              <span className={`text-[11px] ${isToday ? 'font-bold text-ink' : 'text-muted'}`}>{weekdayShort(d)}</span>
             </div>
-            <ChevronRight className="text-muted" />
+          )
+        })}
+      </div>
+    </div>
+  )
+
+  return (
+    <Page title={weekdayName(wd)} subtitle={new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}>
+      {active && (
+        <Card onClick={() => nav(`/session/${active.id}`)} className="bg-accent-fill text-accent-ink">
+          <div className="flex items-center gap-3">
+            <span className="grid size-11 place-items-center rounded-full bg-[rgb(27_35_39/0.14)]"><Play size={20} fill="currentColor" /></span>
+            <div className="min-w-0 flex-1">
+              <div className="font-display truncate text-[26px]">{active.dayName}</div>
+              <div className="text-sm opacity-80">En curso · empezado hace {fmtDuration(Date.now() - new Date(active.startedAt).getTime())}</div>
+            </div>
+            <ChevronRight />
           </div>
         </Card>
       )}
 
       {!active && (
-        <Card>
+        <Card className="rounded-[28px] p-5">
           {todayDay ? (
             <>
-              <div className="text-xs font-semibold uppercase tracking-wider text-accent">Entreno de hoy</div>
-              <div className="mt-1 text-2xl font-semibold">{todayDay.name}</div>
-              <div className="mt-1 text-sm text-muted">
+              <div className="text-[15px] text-muted">Entreno de hoy</div>
+              <div className="font-display mt-1.5 text-[52px] [overflow-wrap:anywhere]">{todayDay.name}</div>
+              <div className="mt-2 text-[15px] text-muted">
                 {todayDay.items.length} ejercicios · ≈ {estimateMinutes(todayDay.items, exMap, readapt)} min
               </div>
-              <div className="mt-4">
+              {weekStrip}
+              <div className="mt-5">
                 {doneToday ? (
                   <Button variant="secondary" full onClick={() => nav(`/history/${doneToday.id}`)}><Check size={18} /> Hecho · ver sesión</Button>
                 ) : (
-                  <Button size="lg" full onClick={begin}><Play size={18} /> Empezar entrenamiento</Button>
+                  <Button size="lg" full onClick={begin}><Play size={18} fill="currentColor" /> Empezar entrenamiento</Button>
                 )}
               </div>
             </>
           ) : (
             <>
-              <div className={`text-xs font-semibold uppercase tracking-wider ${isCardioDay ? 'text-accent' : 'text-muted'}`}>
-                {isCardioDay ? `Cardio · fase ${stage.n}` : 'Hoy'}
-              </div>
-              <div className="mt-1 text-2xl font-semibold">{isCardioDay ? stage.title : WEEK_EXTRAS[wd]?.name ?? 'Libre'}</div>
-              <div className="mt-1 text-sm text-muted">{isCardioDay ? stage.session : WEEK_EXTRAS[wd]?.detail}</div>
+              <div className="text-[15px] text-muted">{isCardioDay ? `Cardio · fase ${stage.n}` : 'Hoy toca'}</div>
+              <div className="font-display mt-1.5 text-[44px]">{isCardioDay ? stage.title : WEEK_EXTRAS[wd]?.name ?? 'Descanso'}</div>
+              <div className="mt-2 text-[15px] text-muted">{isCardioDay ? stage.session : WEEK_EXTRAS[wd]?.detail}</div>
               {nextDay && (
-                <div className="mt-3 text-sm">Próximo gimnasio: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
+                <div className="mt-3 text-[15px]">Próximo gimnasio: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
               )}
-              <div className="mt-4 space-y-2">
+              {weekStrip}
+              <div className="mt-5 space-y-2">
                 {todayActs.length > 0 ? (
                   <Button variant="secondary" full onClick={() => nav('/cardio')}><Check size={18} /> {todayActs.length === 1 ? 'Actividad registrada' : `${todayActs.length} actividades registradas`}</Button>
                 ) : (
@@ -122,33 +150,6 @@ export default function Today() {
           {advice.map((a) => `${a.location}: ${a.reason}`).join('; ')}. La app no diagnostica; no subas cargas mientras tanto.
         </Banner>
       )}
-
-      <SectionTitle>Esta semana</SectionTitle>
-      <Card>
-        <div className="flex items-baseline justify-between">
-          <div className="text-lg font-semibold tabular">{weekSessions.length} de {gymDays} entrenos</div>
-          <button className="text-sm text-accent" onClick={() => nav('/history')}>Historial</button>
-        </div>
-        <div className="mt-3 grid grid-cols-7 gap-1.5">
-          {Array.from({ length: 7 }, (_, i) => {
-            const date = addDays(weekStart, i)
-            const d = i + 1
-            const planned = routine?.days.find((x) => x.weekday === d)
-            const done = weekSessions.some((s) => s.date === date)
-            const isToday = date === today
-            return (
-              <div key={i} className="flex flex-col items-center gap-1">
-                <span className={`text-[11px] ${isToday ? 'font-semibold text-ink' : 'text-muted'}`}>{weekdayShort(d)}</span>
-                <span className={`grid size-9 place-items-center rounded-full text-[11px] font-semibold ${
-                  done ? 'bg-accent text-accent-ink' : planned ? 'border-2 border-accent/50 text-accent' : 'bg-surface-2 text-muted'
-                } ${isToday ? 'ring-2 ring-ink/30 ring-offset-2 ring-offset-surface' : ''}`}>
-                  {done ? <Check size={16} /> : planned ? planned.name.slice(0, 1) : '·'}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-      </Card>
 
       <div className="grid grid-cols-2 gap-3">
         <Card onClick={() => nav('/progress')}>
@@ -201,7 +202,7 @@ export default function Today() {
         </div>
       </Card>
 
-      <SectionTitle>Accesos rápidos</SectionTitle>
+      <SectionTitle>Apuntar</SectionTitle>
       <div className="grid grid-cols-4 gap-2">
         {[
           { label: 'Peso', icon: Scale, to: '/progress?peso=1' },
@@ -209,10 +210,10 @@ export default function Today() {
           { label: 'Molestia', icon: Activity, to: '/pain/new' },
           { label: 'Medidas', icon: Ruler, to: '/evaluation/new' },
         ].map(({ label, icon: Icon, to }) => (
-          <Card key={label} onClick={() => nav(to)} className="flex flex-col items-center gap-2 px-1 py-4 text-center">
-            <Icon size={22} className="mx-auto text-accent" />
-            <span className="text-sm font-medium">{label}</span>
-          </Card>
+          <button key={label} onClick={() => nav(to)} className="press flex flex-col items-center gap-1.5 rounded-[20px] bg-surface-2 px-1 py-3.5 text-center">
+            <Icon size={22} className="text-accent" />
+            <span className="text-[13px] font-semibold">{label}</span>
+          </button>
         ))}
       </div>
     </Page>

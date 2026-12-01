@@ -96,7 +96,7 @@ export function MenuScreen() {
                 const rec = s ? r.map.get(s) : undefined
                 return (
                   <button key={m} onClick={() => setSlotSel({ date, meal: m })} className="flex w-full items-center gap-3 border-t border-line py-2.5 text-left first:border-t-0">
-                    <span className="w-20 shrink-0 text-xs font-medium uppercase tracking-wide text-muted">{MEAL_LABEL[m]}</span>
+                    <span className="w-20 shrink-0 text-[13px] font-semibold text-muted">{MEAL_LABEL[m]}</span>
                     <span className={`min-w-0 flex-1 truncate ${s ? '' : 'text-muted'}`}>{slotLabel(s, r.map) ?? 'Sin planificar'}</span>
                     {rec && <span className="shrink-0 text-xs text-muted">{rec.timeMin}′</span>}
                   </button>

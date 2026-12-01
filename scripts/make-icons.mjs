@@ -1,4 +1,4 @@
-// Genera los iconos PNG sin dependencias: fondo oscuro con una mancuerna en el color de acento.
+// Genera los iconos PNG sin dependencias: fondo pizarra con una mancuerna amarilla de señalización.
 import { deflateSync } from 'node:zlib'
 import { writeFileSync, mkdirSync } from 'node:fs'
 
@@ -20,7 +20,7 @@ const chunk = (type, data) => {
 }
 
 function icon(size) {
-  const bg = [12, 13, 16], fg = [52, 211, 153]
+  const bg = [27, 35, 39], fg = [244, 196, 48]
   const px = Buffer.alloc(size * size * 3)
   const s = size / 100
   // Formas en un lienzo de 100x100 (rectángulos redondeados)

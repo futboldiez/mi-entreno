@@ -32,7 +32,7 @@ function InsightCard({ ins, onLearn, onProposal }: { ins: Insight; onLearn: (k: 
       <div className="flex items-start gap-2.5">
         <Icon size={19} className={`mt-0.5 shrink-0 ${color}`} />
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">{AREA_LABEL[ins.area]}</div>
+          <div className="text-[13px] text-muted">{AREA_LABEL[ins.area]}</div>
           <div className="font-semibold leading-snug">{ins.title}</div>
         </div>
       </div>

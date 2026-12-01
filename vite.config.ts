@@ -21,8 +21,8 @@ export default defineConfig({
         lang: 'es',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0c0d10',
-        theme_color: '#0c0d10',
+        background_color: '#1b2327',
+        theme_color: '#1b2327',
         start_url: base,
         scope: base,
         icons: [
@@ -31,7 +31,7 @@ export default defineConfig({
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,png,svg,woff2}'] },
     }),
   ],
 })

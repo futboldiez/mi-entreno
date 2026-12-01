@@ -90,19 +90,19 @@ export function RestTimerBar({ bottomOffset = 0 }: { bottomOffset?: number }) {
   const pct = Math.min(100, (1 - remaining / timer.total) * 100)
   return (
     <div className="fixed inset-x-0 z-40 px-3" style={{ bottom: `calc(${bottomOffset}px + env(safe-area-inset-bottom) + 8px)` }}>
-      <div className={`mx-auto max-w-xl overflow-hidden rounded-2xl border shadow-lg ${done ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface'}`}>
+      <div className={`mx-auto max-w-xl overflow-hidden rounded-[22px] shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)] ring-1 transition-colors duration-200 ${done ? 'bg-accent-fill text-accent-ink ring-transparent' : 'bg-surface ring-line/70'}`}>
         <div className="flex items-center gap-3 px-4 py-2.5">
           <div className="min-w-0 flex-1">
             <div className={`truncate text-xs ${done ? '' : 'text-muted'}`}>{done ? '¡Descanso terminado!' : `Descanso${timer.label ? ' · ' + timer.label : ''}`}</div>
-            <div className="tabular text-3xl font-semibold leading-none">{fmtClock(remaining)}</div>
+            <div className="tabular font-display mt-0.5 text-[38px]">{fmtClock(remaining)}</div>
           </div>
           {!done && <>
-            <button onClick={() => add(-15)} className="h-11 rounded-xl bg-surface-2 px-3 text-sm font-semibold">−15</button>
-            <button onClick={() => add(30)} className="h-11 rounded-xl bg-surface-2 px-3 text-sm font-semibold">+30</button>
+            <button onClick={() => add(-15)} className="press h-11 rounded-2xl bg-surface-2 px-3 text-sm font-semibold">−15</button>
+            <button onClick={() => add(30)} className="press h-11 rounded-2xl bg-surface-2 px-3 text-sm font-semibold">+30</button>
           </>}
-          <button onClick={stop} className={`h-11 rounded-xl px-3 text-sm font-semibold ${done ? 'bg-black/15' : 'bg-surface-2'}`}>{done ? 'OK' : 'Saltar'}</button>
+          <button onClick={stop} className={`press h-11 rounded-2xl px-3 text-sm font-semibold ${done ? 'bg-[rgb(27_35_39/0.14)]' : 'bg-surface-2'}`}>{done ? 'OK' : 'Saltar'}</button>
         </div>
-        {!done && <div className="h-1 bg-surface-2"><div className="h-full bg-accent transition-[width] duration-200" style={{ width: `${pct}%` }} /></div>}
+        {!done && <div className="h-1 bg-surface-2"><div className="h-full origin-left bg-accent-fill transition-transform duration-300 ease-linear" style={{ transform: `scaleX(${pct / 100})` }} /></div>}
       </div>
     </div>
   )

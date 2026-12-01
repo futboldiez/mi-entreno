@@ -38,7 +38,7 @@ export function CardioHome() {
     <Page title="Entreno" action={<Button size="sm" onClick={() => nav('/cardio/new')}><Plus size={16} /> Actividad</Button>}>
       <TrainTabs />
       <Card>
-        <div className="text-xs font-semibold uppercase tracking-wider text-accent">Fase {stage} de {CARDIO_STAGES.length} · {info.weeks}</div>
+        <div className="text-[15px] text-muted">Fase {stage} de {CARDIO_STAGES.length} · {info.weeks}</div>
         <div className="mt-1 text-xl font-semibold">{info.title}</div>
         <p className="mt-1 text-[15px] text-muted">{info.session}</p>
         <div className="mt-3 text-sm">{ready.done} sesiones registradas en esta fase</div>

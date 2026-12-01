@@ -41,8 +41,8 @@ export default function Train() {
           <Card key={day.key}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-wider text-muted">{weekdayName(day.weekday)}</div>
-                <div className="text-xl font-semibold">{day.name}</div>
+                <div className="text-[14px] text-muted">{weekdayName(day.weekday)}</div>
+                <div className="font-display mt-1 text-[30px]">{day.name}</div>
                 <div className={`text-sm ${min > 75 ? 'text-warn' : 'text-muted'}`}>
                   ≈ {min} min{min > 75 && ' · supera tus 75 min'}
                 </div>

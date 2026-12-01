@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Check, ChevronDown, Info, Plus, Repeat, Trash2, Activity, X, Flag, Timer } from 'lucide-react'
@@ -22,6 +22,7 @@ export default function SessionScreen() {
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; idx: number } | null>(null)
   const [painFor, setPainFor] = useState<string | null | undefined>(undefined)
   const [finishing, setFinishing] = useState(false)
+  const [celebrate, setCelebrate] = useState<{ name: string; ms: number; sets: number }>()
   const [, tick] = useState(0)
   const [autoOpened, setAutoOpened] = useState(false)
 
@@ -47,6 +48,7 @@ export default function SessionScreen() {
 
   if (session === undefined || !exMap || !sets) return null
   if (session === null) return <Navigate to="/" replace />
+  if (celebrate) return <Celebration {...celebrate} onContinue={() => nav(`/history/${id}`, { replace: true })} />
   if (session.status === 'done') return <Navigate to={`/history/${id}`} replace />
 
   const updateItems = (items: SessionItem[]) => db.sessions.update(id, { items })
@@ -61,8 +63,13 @@ export default function SessionScreen() {
 
   return (
     <div className="pb-24">
-      <Page title={session.dayName} back="/" subtitle={`${fmtDate(session.date)} · ${fmtDuration(Date.now() - new Date(session.startedAt).getTime())} · ${totalDone}/${totalTarget} series`}
+      <Page title={session.dayName} back="/" subtitle={`${fmtDuration(Date.now() - new Date(session.startedAt).getTime())} · ${totalDone} de ${totalTarget} series`}
         action={<Button size="sm" onClick={() => setFinishing(true)}><Flag size={16} /> Terminar</Button>}>
+        <div className="flex gap-[3px]" role="progressbar" aria-label="Series hechas" aria-valuemin={0} aria-valuemax={totalTarget} aria-valuenow={totalDone}>
+          {Array.from({ length: totalTarget }, (_, i) => (
+            <span key={i} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${i < totalDone ? 'bg-accent-fill' : 'bg-surface-2'}`} />
+          ))}
+        </div>
         {session.readaptation && (
           <Banner tone="accent">Readaptación: máximo 2 series, 3–4 RIR, técnica primero.</Banner>
         )}
@@ -78,17 +85,17 @@ export default function SessionScreen() {
           return (
             <Card key={idx + item.exerciseId} className={isOpen ? 'border-accent/60' : ''}>
               <button className="flex w-full items-center gap-3 text-left" onClick={() => setOpen(isOpen ? null : idx)}>
-                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${complete ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-muted'}`}>
+                <span className={`grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold ${complete ? 'bg-accent-fill text-accent-ink' : 'bg-surface-2 text-muted'}`}>
                   {complete ? <Check size={16} /> : idx + 1}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{ex.name}</span>
+                  <span className="block truncate text-[17px] font-semibold">{ex.name}</span>
                   <span className="block text-sm text-muted">
                     {fmtTarget(ex, item, target)} · {done.length}/{target}
                     {item.originalId && ' · sustituido'}
                   </span>
                 </span>
-                <ChevronDown size={20} className={`shrink-0 text-muted transition ${isOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={20} className={`shrink-0 text-muted transition-transform duration-200 ease-[var(--ease-out)] ${isOpen ? 'rotate-180' : ''}`} />
               </button>
               {isOpen && (
                 <ExerciseLogger
@@ -152,7 +159,7 @@ export default function SessionScreen() {
       </Sheet>
 
       <FinishSheet open={finishing} onClose={() => setFinishing(false)} sessionId={id} startedAt={session.startedAt} setCount={sets.length}
-        onDone={() => nav(`/history/${id}`, { replace: true })} onDiscard={async () => { await deleteSession(id); nav('/', { replace: true }) }} />
+        onDone={() => setCelebrate({ name: session.dayName, ms: Date.now() - new Date(session.startedAt).getTime(), sets: sets.length })} onDiscard={async () => { await deleteSession(id); nav('/', { replace: true }) }} />
     </div>
   )
 }
@@ -210,7 +217,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
 
   return (
     <div className="mt-4 space-y-4">
-      <div className="rounded-xl bg-surface-2 p-3 text-sm">
+      <div className="rounded-2xl bg-surface-2 p-3 text-sm">
         <div className="text-muted">
           {info.last ? <>Última vez · {fmtDate(info.last.date)}</> : 'Sin registros anteriores'}
         </div>
@@ -220,11 +227,11 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
       <Banner tone={sugTone}>{sug.text}</Banner>
 
       {done.length > 0 && (
-        <div className="divide-y divide-line rounded-xl border border-line">
+        <div className="divide-y divide-line overflow-hidden rounded-2xl bg-surface-2">
           {done.map((s) => (
             <div key={s.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="w-5 text-sm text-muted">{s.setIndex + 1}</span>
-              <span className="tabular flex-1 font-medium">{fmtSet(ex, s)}</span>
+              <span className="tabular font-narrow flex-1 text-[17px] font-bold">{fmtSet(ex, s)}</span>
               {s.rir !== undefined && <span className="text-sm text-muted">RIR {s.rir === 4 ? '4+' : s.rir}</span>}
               <button aria-label="Borrar serie" className="grid size-8 place-items-center text-muted" onClick={async () => {
                 await db.sets.delete(s.id!)
@@ -263,7 +270,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
           { label: 'Quitar', icon: Trash2, onClick: onRemove },
         ].map(({ label, icon: Icon, onClick, disabled }) => (
           <button key={label} onClick={onClick} disabled={disabled}
-            className="flex flex-col items-center gap-1 rounded-xl py-2 text-muted active:bg-surface-2 disabled:opacity-30">
+            className="press flex flex-col items-center gap-1 rounded-2xl py-2 text-muted disabled:opacity-30">
             <Icon size={18} />{label}
           </button>
         ))}
@@ -286,7 +293,7 @@ function FinishSheet({ open, onClose, sessionId, startedAt, setCount, onDone, on
   }
   return (
     <Sheet open={open} onClose={onClose} title="Terminar entreno">
-      <div className="text-sm text-muted">Duración: {fmtDuration(Date.now() - new Date(startedAt).getTime())} · {setCount} series registradas</div>
+      <div className="text-sm text-muted">Duración: {fmtDuration(Date.now() - new Date(startedAt).getTime())} · {setCount} {setCount === 1 ? 'serie registrada' : 'series registradas'}</div>
       {setCount === 0 ? (
         <>
           <Banner tone="warn">No has registrado ninguna serie.</Banner>
@@ -306,5 +313,25 @@ function FinishSheet({ open, onClose, sessionId, startedAt, setCount, onDone, on
         </>
       )}
     </Sheet>
+  )
+}
+
+/** Momento de cierre (solo al terminar un entreno): el sello cae una vez y sigues cuando quieras. */
+function Celebration({ name, ms, sets, onContinue }: { name: string; ms: number; sets: number; onContinue: () => void }) {
+  const go = useRef(onContinue)
+  go.current = onContinue
+  useEffect(() => {
+    const t = setTimeout(() => go.current(), 2600)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <button onClick={onContinue} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 bg-bg px-8 text-center">
+      <span className="stamp font-display rounded-[20px] border-[5px] border-accent px-6 pt-4 pb-3 text-[84px] text-accent">Hecho</span>
+      <span>
+        <span className="font-display block text-[34px]">{name}</span>
+        <span className="tabular mt-2 block text-[17px] text-muted">{fmtDuration(ms)} · {sets} {sets === 1 ? 'serie' : 'series'}</span>
+      </span>
+      <span className="text-sm text-muted">Toca para ver el resumen</span>
+    </button>
   )
 }

@@ -1,39 +1,48 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Pizarra de gimnasio: pizarra azul grisácea, tiza y amarillo de señalización (cinta de seguridad, disco de 15 kg).
+ * --accent es para texto y trazos; --accent-fill para superficies sólidas (botones, marcas hechas).
+ */
 :root {
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --surface-2: #eef0f3;
-  --line: #e2e5ea;
-  --ink: #111318;
-  --muted: #5f6672;
-  --accent: #059669;
-  --accent-soft: #d6f5e9;
-  --accent-ink: #ffffff;
-  --warn: #b45309;
-  --warn-soft: #fdf0dc;
-  --danger: #c2410c;
-  --info-soft: #e5edfb;
-  --info: #1d4ed8;
+  --bg: #e8ebe9;
+  --surface: #f7f8f6;
+  --surface-2: #dee3e0;
+  --line: #cdd4d0;
+  --ink: #1b2327;
+  --muted: #56636a;
+  --accent: #7a5600;
+  --accent-fill: #f4c430;
+  --accent-soft: #f6e7b0;
+  --accent-ink: #1b2327;
+  --warn: #a34a12;
+  --warn-soft: #f8dfd0;
+  --danger: #b42318;
+  --info: #1f5bb5;
+  --info-soft: #dce8f7;
+  --scrim: rgb(27 35 39 / 0.45);
   color-scheme: light;
 }
 .dark {
-  --bg: #0c0d10;
-  --surface: #16181d;
-  --surface-2: #1f2228;
-  --line: #262a31;
-  --ink: #eceef1;
-  --muted: #8d93a0;
-  --accent: #34d399;
-  --accent-soft: #11392c;
-  --accent-ink: #06261b;
-  --warn: #fbbf24;
-  --warn-soft: #3a2c0d;
-  --danger: #fb923c;
-  --info-soft: #172443;
-  --info: #93b4ff;
+  --bg: #1b2327;
+  --surface: #242e33;
+  --surface-2: #2e3a40;
+  --line: #38464d;
+  --ink: #eef2ee;
+  --muted: #98a6ac;
+  --accent: #f4c430;
+  --accent-fill: #f4c430;
+  --accent-soft: #3b3519;
+  --accent-ink: #1b2327;
+  --warn: #ff9b6a;
+  --warn-soft: #3d2a22;
+  --danger: #ff7b72;
+  --info: #8fc1ff;
+  --info-soft: #1d2e40;
+  --scrim: rgb(8 12 14 / 0.6);
   color-scheme: dark;
 }
 
@@ -45,6 +54,7 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
   --color-accent-soft: var(--accent-soft);
   --color-accent-ink: var(--accent-ink);
   --color-warn: var(--warn);
@@ -52,7 +62,11 @@
   --color-danger: var(--danger);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Archivo Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Movimiento: curvas fuertes; nada de ease-in en la interfaz. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 html, body, #root { min-height: 100%; }
@@ -60,14 +74,63 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
 }
-/* iOS hace zoom en inputs con fuente < 16px */
-input, select, textarea { font-size: 16px; }
-input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+/* iOS hace zoom en inputs con fuente < 16px. En capa base para que las utilidades (text-[30px]) puedan agrandarlos. */
+@layer base {
+  input, select, textarea { font-size: 16px; }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+}
 .tabular { font-variant-numeric: tabular-nums; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
 .pt-safe { padding-top: env(safe-area-inset-top); }
 button { cursor: pointer; touch-action: manipulation; }
+
+/* La voz tipográfica: Archivo estrecho y pesado, como los números estampados en un disco. */
+@layer components {
+  .font-display { font-stretch: 70%; font-weight: 800; letter-spacing: -0.005em; line-height: 0.95; }
+  .font-narrow { font-stretch: 82%; }
+}
+
+/* Foco de teclado visible en todo lo interactivo. */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* Respuesta al toque: botones y tarjetas pulsables se hunden un poco (120 ms). */
+.press { transition: transform 120ms var(--ease-out); }
+.press:active { transform: scale(0.97); }
+.press-soft { transition: transform 140ms var(--ease-out); }
+.press-soft:active { transform: scale(0.985); }
+
+/* Hoja inferior: sube desde abajo y baja por el mismo camino. */
+.sheet-scrim { transition: opacity 220ms var(--ease-out); }
+.sheet-panel { transition: transform 320ms var(--ease-drawer); }
+.sheet-scrim[data-state="closed"] { opacity: 0; }
+.sheet-panel[data-state="closed"] { transform: translateY(100%); transition-duration: 220ms; }
+@starting-style {
+  .sheet-scrim[data-state="open"] { opacity: 0; }
+  .sheet-panel[data-state="open"] { transform: translateY(100%); }
+}
+
+/* Final del entreno: el sello de "hecho" cae sobre la tarjeta una sola vez. */
+@keyframes stamp {
+  from { opacity: 0; transform: scale(1.12) rotate(-4deg); }
+  to { opacity: 1; transform: scale(1) rotate(-4deg); }
+}
+.stamp { animation: stamp 380ms var(--ease-out) both; animation-delay: 120ms; transform: rotate(-4deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .press:active, .press-soft:active { transform: none; }
+  .sheet-panel, .sheet-panel[data-state="closed"] { transform: none; transition: opacity 200ms ease; }
+  .sheet-panel[data-state="closed"] { opacity: 0; }
+  @starting-style { .sheet-panel[data-state="open"] { transform: none; opacity: 0; } }
+  .stamp { animation: none; }
+  .nav-indicator { transition: none !important; }
+}

@@ -55,7 +55,7 @@ export function SupplementsScreen() {
                       <div className="grid grid-cols-7 gap-1">
                         {u.days.map((d, i) => (
                           <div key={d.date} className="text-center">
-                            <div className={`mx-auto grid size-8 place-items-center rounded-full text-[11px] font-semibold ${d.servings ? 'bg-accent text-accent-ink' : d.active ? 'bg-surface-2 text-muted' : 'text-muted/40'}`}>
+                            <div className={`mx-auto grid size-8 place-items-center rounded-full text-[11px] font-semibold ${d.servings ? 'bg-accent-fill text-accent-ink' : d.active ? 'bg-surface-2 text-muted' : 'text-muted/40'}`}>
                               {d.servings > 1 ? d.servings : 'LMXJVSD'[i]}
                             </div>
                           </div>

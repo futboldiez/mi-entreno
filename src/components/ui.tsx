@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes } from 'react'
 import { useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight, X, AlertTriangle, Info } from 'lucide-react'
 
@@ -9,8 +9,8 @@ export function Page({ title, subtitle, back, action, children, wide }: {
 }) {
   const nav = useNavigate()
   return (
-    <div className={cx('mx-auto px-4 pt-safe pb-28', wide ? 'max-w-3xl' : 'max-w-xl')}>
-      <header className="flex items-end gap-2 pt-5 pb-4">
+    <div className={cx('mx-auto px-4 pt-safe pb-32', wide ? 'max-w-3xl' : 'max-w-xl')}>
+      <header className="flex items-end gap-2 pt-6 pb-5">
         {back && (
           <button aria-label="Volver" onClick={() => (typeof back === 'string' ? nav(back) : nav(-1))}
             className="-ml-2 mb-0.5 grid size-10 place-items-center rounded-full text-muted active:bg-surface-2">
@@ -18,26 +18,26 @@ export function Page({ title, subtitle, back, action, children, wide }: {
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className={cx('font-semibold leading-tight tracking-tight [overflow-wrap:anywhere]', title.length > 22 ? 'text-[23px]' : 'text-[28px]')}>{title}</h1>
-          {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
+          <h1 className={cx('font-display [overflow-wrap:anywhere]', title.length > 18 ? 'text-[32px]' : 'text-[42px]')}>{title}</h1>
+          {subtitle && <p className="mt-1.5 text-[15px] text-muted first-letter:uppercase">{subtitle}</p>}
         </div>
         {action}
       </header>
-      <div className="space-y-3">{children}</div>
+      <div className="space-y-3.5">{children}</div>
     </div>
   )
 }
 
 export function Card({ children, className, onClick, as }: { children: ReactNode; className?: string; onClick?: () => void; as?: 'button' }) {
-  const cls = cx('block w-full rounded-2xl border border-line bg-surface p-4 text-left', onClick && 'active:scale-[0.99] transition-transform', className)
+  const cls = cx('block w-full rounded-[22px] border border-transparent bg-surface p-4 text-left', onClick && 'press-soft', className)
   if (onClick || as === 'button') return <button className={cls} onClick={onClick}>{children}</button>
   return <div className={cls}>{children}</div>
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex items-center justify-between px-1 pt-3">
-      <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">{children}</h2>
+    <div className="flex items-baseline justify-between px-1 pt-4">
+      <h2 className="font-narrow text-[19px] font-bold">{children}</h2>
       {action}
     </div>
   )
@@ -49,10 +49,10 @@ export function Button({ variant = 'primary', size = 'md', full, className, ...r
     <button
       {...rest}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100',
+        'press inline-flex items-center justify-center gap-2 rounded-2xl font-semibold disabled:pointer-events-none disabled:opacity-40',
         size === 'lg' && 'h-14 px-5 text-[17px]', size === 'md' && 'h-12 px-4 text-[15px]', size === 'sm' && 'h-9 px-3 text-sm',
-        variant === 'primary' && 'bg-accent text-accent-ink',
-        variant === 'secondary' && 'border border-line bg-surface-2 text-ink',
+        variant === 'primary' && 'bg-accent-fill text-accent-ink',
+        variant === 'secondary' && 'bg-surface-2 text-ink',
         variant === 'ghost' && 'text-accent',
         variant === 'danger' && 'border border-danger/40 text-danger',
         full && 'w-full', className,
@@ -78,7 +78,7 @@ export function Row({ label, value, sub, onClick, icon }: { label: ReactNode; va
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{children}</div>
+  return <div className="divide-y divide-line overflow-hidden rounded-[22px] bg-surface">{children}</div>
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
@@ -92,15 +92,15 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 
 export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={cx('h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-ink outline-none focus:border-accent', props.className)} />
+  return <input {...props} className={cx('h-12 w-full rounded-2xl border border-transparent bg-surface-2 px-3 text-ink outline-none focus:border-accent', props.className)} />
 }
 
 export function TextArea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea rows={3} {...props} className={cx('w-full rounded-xl border border-line bg-surface-2 p-3 text-ink outline-none focus:border-accent', props.className)} />
+  return <textarea rows={3} {...props} className={cx('w-full rounded-2xl border border-transparent bg-surface-2 p-3 text-ink outline-none focus:border-accent', props.className)} />
 }
 
 export function Select(props: React.SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select {...props} className={cx('h-12 w-full rounded-xl border border-line bg-surface-2 px-3 text-ink outline-none focus:border-accent', props.className)} />
+  return <select {...props} className={cx('h-12 w-full rounded-2xl border border-transparent bg-surface-2 px-3 text-ink outline-none focus:border-accent', props.className)} />
 }
 
 export function Chips<T extends string | number>({ options, value, onChange, size = 'md' }: {
@@ -110,8 +110,9 @@ export function Chips<T extends string | number>({ options, value, onChange, siz
     <div className="flex flex-wrap gap-2">
       {options.map((o) => (
         <button key={String(o.value)} type="button" onClick={() => onChange(o.value)}
-          className={cx('rounded-xl border font-medium transition', size === 'md' ? 'h-11 min-w-11 px-3.5' : 'h-9 min-w-9 px-2.5 text-sm',
-            value === o.value ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface-2 text-ink')}>
+          aria-pressed={value === o.value}
+          className={cx('rounded-full font-medium transition-colors duration-150', size === 'md' ? 'h-11 min-w-11 px-4' : 'h-9 min-w-9 px-3 text-sm',
+            value === o.value ? 'bg-ink text-bg' : 'bg-surface-2 text-ink')}>
           {o.label}
         </button>
       ))}
@@ -120,21 +121,37 @@ export function Chips<T extends string | number>({ options, value, onChange, siz
 }
 
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  // Se queda montada mientras baja, con el último contenido, para salir por donde entró.
+  const [mounted, setMounted] = useState(open)
+  const last = useRef(children)
+  if (open) last.current = children
+  useEffect(() => {
+    if (open) { setMounted(true); return }
+    const t = setTimeout(() => setMounted(false), 230)
+    return () => clearTimeout(t)
+  }, [open])
   useEffect(() => {
     if (!open) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
-  }, [open])
-  if (!open) return null
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = prev; removeEventListener('keydown', onKey) }
+  }, [open, onClose])
+  if (!open && !mounted) return null
+  const state = open ? 'open' : 'closed'
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50" onClick={onClose}>
-      <div className="max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border-t border-line bg-surface pb-safe" onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-surface px-4 py-3">
-          <h3 className="text-lg font-semibold">{title}</h3>
-          <button aria-label="Cerrar" onClick={onClose} className="grid size-9 place-items-center rounded-full bg-surface-2 text-muted"><X size={18} /></button>
+    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
+      <div data-state={state} className="sheet-scrim absolute inset-0 bg-[var(--scrim)]" onClick={onClose} />
+      <div data-state={state} className="sheet-panel relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-surface pb-safe">
+        <div className="sticky top-0 z-10 bg-surface px-4 pt-2.5 pb-2">
+          <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line" aria-hidden />
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-narrow text-xl font-bold">{title}</h3>
+            <button aria-label="Cerrar" onClick={onClose} className="press grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"><X size={18} /></button>
+          </div>
         </div>
-        <div className="space-y-4 p-4 pb-8">{children}</div>
+        <div className="space-y-4 p-4 pb-8">{open ? children : last.current}</div>
       </div>
     </div>
   )
@@ -143,7 +160,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 export function Banner({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'accent'; children: ReactNode }) {
   return (
     <div className={cx('flex gap-3 rounded-2xl p-3.5 text-sm leading-snug',
-      tone === 'info' && 'bg-info-soft text-ink', tone === 'warn' && 'bg-warn-soft text-ink', tone === 'accent' && 'bg-accent-soft text-ink')}>
+      tone === 'info' && 'bg-info-soft text-ink', tone === 'warn' && 'bg-warn-soft text-ink', tone === 'accent' && 'bg-surface text-ink')}>
       <span className={cx('mt-0.5 shrink-0', tone === 'warn' ? 'text-warn' : tone === 'accent' ? 'text-accent' : 'text-info')}>
         {tone === 'warn' ? <AlertTriangle size={18} /> : <Info size={18} />}
       </span>
@@ -153,15 +170,15 @@ export function Banner({ tone = 'info', children }: { tone?: 'info' | 'warn' | '
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">{children}</div>
+  return <div className="rounded-[22px] border-2 border-dashed border-line p-6 text-center text-[15px] text-muted">{children}</div>
 }
 
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="tabular truncate text-xl font-semibold">{value}</div>
-      {sub && <div className="truncate text-xs text-muted">{sub}</div>}
+      <div className="text-[13px] text-muted">{label}</div>
+      <div className="tabular font-display mt-1 truncate text-[30px]">{value}</div>
+      {sub && <div className="mt-1 truncate text-xs text-muted">{sub}</div>}
     </div>
   )
 }
@@ -174,7 +191,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, decimals = 0, labe
   return (
     <div className="min-w-0 flex-1">
       <div className="mb-1 text-center text-xs text-muted">{label}</div>
-      <div className="flex h-14 items-stretch overflow-hidden rounded-xl border border-line bg-surface-2">
+      <div className="flex h-16 items-stretch overflow-hidden rounded-2xl bg-surface-2">
         <button type="button" aria-label={`Restar ${label}`} className="w-11 shrink-0 text-2xl text-muted active:bg-line" onClick={() => set(v - step)}>−</button>
         <input
           inputMode={decimals ? 'decimal' : 'numeric'}
@@ -186,7 +203,7 @@ export function Stepper({ value, onChange, step = 1, min = 0, decimals = 0, labe
             if (Number.isFinite(n)) onChange(n)
           }}
           onFocus={(e) => e.target.select()}
-          className="tabular w-full min-w-0 bg-transparent text-center text-[22px] font-semibold outline-none"
+          className="tabular font-display w-full min-w-0 bg-transparent text-center text-[30px] outline-none"
         />
         <button type="button" aria-label={`Sumar ${label}`} className="w-11 shrink-0 text-2xl text-muted active:bg-line" onClick={() => set(v + step)}>+</button>
       </div>

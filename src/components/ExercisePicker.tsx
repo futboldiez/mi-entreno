@@ -35,7 +35,7 @@ export function ExercisePicker({ open, onClose, onPick, suggestedIds = [], title
           </div>
           {suggested.length > 0 && !q && (
             <div>
-              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">Alternativas equivalentes</div>
+              <div className="mb-2 text-sm font-semibold text-muted">Alternativas equivalentes</div>
               <div className="divide-y divide-line overflow-hidden rounded-2xl border border-accent/40">
                 {suggested.map((e) => <PickRow key={e.id} e={e} onClick={() => pick(e.id)} />)}
               </div>

@@ -22,7 +22,7 @@ export function SupplementsToday({ date, showProtein }: { date: string; showProt
       return (
         <button key={s.id} onClick={() => setServings(s.id!, date, n ? 0 : 1)}
           className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition ${n ? 'border-accent bg-accent-soft' : due ? 'border-warn/50' : 'border-line bg-surface-2'}`}>
-          <span className={`grid size-7 shrink-0 place-items-center rounded-full ${n ? 'bg-accent text-accent-ink' : 'border-2 border-muted/60'}`}>{n ? <Check size={16} /> : null}</span>
+          <span className={`grid size-7 shrink-0 place-items-center rounded-full ${n ? 'bg-accent-fill text-accent-ink' : 'border-2 border-muted/60'}`}>{n ? <Check size={16} /> : null}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{s.name}</span>
             <span className="block text-xs text-muted">{dose}{n ? ' · tomada' : due ? ' · recordatorio' : ''}</span>
@@ -39,7 +39,7 @@ export function SupplementsToday({ date, showProtein }: { date: string; showProt
         </span>
         <button aria-label={`Quitar una ración de ${s.name}`} disabled={!n} onClick={() => setServings(s.id!, date, n - 1)} className="grid size-9 place-items-center rounded-full bg-surface text-muted disabled:opacity-30"><Minus size={16} /></button>
         <span className="tabular w-5 text-center font-semibold">{n}</span>
-        <button aria-label={`Añadir una ración de ${s.name}`} onClick={() => setServings(s.id!, date, n + 1)} className="grid size-9 place-items-center rounded-full bg-accent text-accent-ink"><Plus size={16} /></button>
+        <button aria-label={`Añadir una ración de ${s.name}`} onClick={() => setServings(s.id!, date, n + 1)} className="grid size-9 place-items-center rounded-full bg-accent-fill text-accent-ink"><Plus size={16} /></button>
       </div>
     )
   }
