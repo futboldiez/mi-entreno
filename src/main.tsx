@@ -17,7 +17,19 @@ const updateSW = registerSW({
     else updateSW(true)
   },
 })
-addEventListener('hashchange', () => { if (updatePending && !inSession()) updateSW(true) })
+addEventListener('hashchange', () => {
+  if (reloadPending && !inSession()) location.reload()
+  else if (updatePending && !inSession()) updateSW(true)
+})
+// Si la versión nueva se activa sin que el plugin recargue (p. ej. si se detecta con la app ya abierta
+// hace rato), recarga igualmente; en mitad de un entreno espera a que salgas de la sesión.
+let reloadPending = false
+const hadController = !!navigator.serviceWorker?.controller
+navigator.serviceWorker?.addEventListener('controllerchange', () => {
+  if (!hadController) return
+  if (inSession()) reloadPending = true
+  else location.reload()
+})
 
 // Sigue el tema del sistema si el usuario eligió "Automático".
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
