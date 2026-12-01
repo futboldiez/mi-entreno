@@ -5,8 +5,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { db } from '../db'
 import { Page, Card, SectionTitle, Empty, List, Chips } from '../components/ui'
 import { ProgressTabs } from '../components/TrainTabs'
-import { useActiveRoutine, useExerciseMap, useProfile, isReadaptation } from '../lib/data'
-import { MUSCLE_GROUPS, plannedVolume, sessionsPerWeek, strengthRows, volumeOf, type StrengthMetric } from '../lib/stats'
+import { useActiveRoutine, useExerciseMap, useProfile } from '../lib/data'
+import { MUSCLE_GROUPS, sessionsPerWeek, strengthRows, weeklyVolume, type StrengthMetric, type WeekVolume } from '../lib/stats'
 import { addDays, fmtDate, startOfWeek, todayStr } from '../lib/dates'
 import { fmtDelta, fmtNum } from '../lib/format'
 import type { Point } from '../components/LineChart'
@@ -47,6 +47,34 @@ function WeekBars({ data, target }: { data: { weekStart: string; count: number }
   )
 }
 
+/** Series hechas por semana (barras) y previstas por la rutina de esa semana (raya). Toca una barra para ver el detalle. */
+function VolumeBars({ data, group, selected, onSelect }: { data: WeekVolume[]; group: string; selected: string; onSelect: (w: string) => void }) {
+  const W = 340, H = 140, padB = 18, padT = 12
+  const val = (w: WeekVolume) => (group === 'total' ? { d: w.doneTotal, p: w.plannedTotal } : { d: w.done[group] ?? 0, p: w.planned[group] ?? 0 })
+  const max = Math.max(1, ...data.map((w) => Math.max(val(w).d, val(w).p)))
+  const bw = W / data.length
+  const y = (v: number) => padT + (1 - v / max) * (H - padT - padB)
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Series por semana">
+      {data.map((w, i) => {
+        const { d, p } = val(w)
+        const sel = w.weekStart === selected
+        return (
+          <g key={w.weekStart} onClick={() => onSelect(w.weekStart)} className="cursor-pointer">
+            <rect x={i * bw} width={bw} y={0} height={H} fill="transparent" />
+            {sel && <rect x={i * bw + 1} width={bw - 2} y={padT - 10} height={H - padB - padT + 10} rx="4" fill="var(--surface-2)" />}
+            <rect x={i * bw + bw * 0.2} width={bw * 0.6} y={y(d)} height={Math.max(0, H - padB - y(d))} rx="3" fill="var(--accent)" fillOpacity={sel ? 1 : 0.75} />
+            {p > 0 && <line x1={i * bw + bw * 0.08} x2={i * bw + bw * 0.92} y1={y(p)} y2={y(p)} stroke="var(--ink)" strokeOpacity="0.55" strokeWidth="2" strokeDasharray="3 2" />}
+            {d > 0 && <text x={i * bw + bw / 2} y={y(d) - 3} fontSize="9" textAnchor="middle" fill={sel ? 'var(--ink)' : 'var(--muted)'} fontWeight={sel ? 600 : 400}>{d}</text>}
+          </g>
+        )
+      })}
+      <text x="2" y={H - 4} fontSize="10" fill="var(--muted)">{fmtDate(data[0].weekStart, false)}</text>
+      <text x={W - 2} y={H - 4} fontSize="10" fill="var(--muted)" textAnchor="end">esta semana</text>
+    </svg>
+  )
+}
+
 export function StrengthScreen() {
   const nav = useNavigate()
   const exMap = useExerciseMap()
@@ -54,9 +82,11 @@ export function StrengthScreen() {
   const profile = useProfile()
   const sessions = useLiveQuery(() => db.sessions.toArray())
   const sets = useLiveQuery(() => db.sets.toArray())
+  const routines = useLiveQuery(() => db.routines.toArray())
+  const [group, setGroup] = useState('total')
   const [week, setWeek] = useState(startOfWeek(todayStr()))
   const [metric, setMetric] = useState<StrengthMetric>('top')
-  if (!exMap || !sessions || !sets || !profile) return null
+  if (!exMap || !sessions || !sets || !profile || !routines) return null
 
   const today = todayStr()
   const perWeek = sessionsPerWeek(sessions, today, 12)
@@ -64,10 +94,17 @@ export function StrengthScreen() {
   const doneWeeks = perWeek.filter((w) => w.count > 0)
   const avg = perWeek.reduce((s, w) => s + w.count, 0) / perWeek.length
 
-  const weekEnd = addDays(week, 6)
-  const weekSessionIds = new Set(sessions.filter((s) => s.status === 'done' && s.date >= week && s.date <= weekEnd).map((s) => s.id))
-  const done = volumeOf(sets.filter((s) => weekSessionIds.has(s.sessionId)), exMap)
-  const planned = plannedVolume(routine, exMap, isReadaptation(profile.readaptationUntil, week))
+  const vol = weeklyVolume(sessions, sets, routines, exMap, today, profile.readaptationUntil, 12)
+  // Semana elegida (puede ser anterior a las 12 del gráfico si navegas con las flechas).
+  const wv = vol.find((w) => w.weekStart === week) ?? weeklyVolume(sessions, sets, routines, exMap, addDays(week, 6), profile.readaptationUntil, 1)[0]
+  const done = wv.done, planned = wv.planned
+  const volGroups = MUSCLE_GROUPS.filter((g) => vol.some((w) => (w.done[g.key] ?? 0) > 0 || (w.planned[g.key] ?? 0) > 0))
+  const hasVol = vol.some((w) => w.doneTotal > 0)
+  const recent = vol.slice(-4)
+  const val = (w: WeekVolume) => (group === 'total' ? { d: w.doneTotal, p: w.plannedTotal } : { d: w.done[group] ?? 0, p: w.planned[group] ?? 0 })
+  const avg4 = recent.reduce((a, w) => a + val(w).d, 0) / recent.length
+  const planNow = val(vol[vol.length - 1]).p
+  const groupLabel = group === 'total' ? 'series en total' : `series de ${MUSCLE_GROUPS.find((g) => g.key === group)?.label.toLowerCase()}`
   const groups = MUSCLE_GROUPS.filter((g) => (planned[g.key] ?? 0) > 0 || (done[g.key] ?? 0) > 0)
   const maxV = Math.max(1, ...groups.map((g) => Math.max(planned[g.key] ?? 0, done[g.key] ?? 0)))
 
@@ -83,6 +120,33 @@ export function StrengthScreen() {
           <>
             <WeekBars data={perWeek} target={target} />
             <p className="mt-2 text-xs text-muted">Últimas 12 semanas · media {fmtNum(avg)} por semana · la línea marca los {target} días de tu rutina.</p>
+          </>
+        )}
+      </Card>
+
+      <SectionTitle>Volumen semanal</SectionTitle>
+      <Card>
+        {!hasVol ? <Empty>Aparecerá cuando termines tu primer entreno.</Empty> : (
+          <>
+            <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1" style={{ scrollbarWidth: 'none' }}>
+              {[{ key: 'total', label: 'Total' }, ...volGroups].map((g) => (
+                <button key={g.key} onClick={() => setGroup(g.key)}
+                  className={`h-8 shrink-0 rounded-lg border px-2.5 text-sm font-medium ${group === g.key ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface-2'}`}>
+                  {g.label}
+                </button>
+              ))}
+            </div>
+            <VolumeBars data={vol} group={group} selected={week} onSelect={setWeek} />
+            <div className="mt-2 text-sm">
+              <b>{week === startOfWeek(today) ? 'Esta semana' : `Semana del ${fmtDate(week, false)}`}:</b>{' '}
+              {val(wv).d} {val(wv).d === 1 ? 'serie hecha' : 'series hechas'}{val(wv).p > 0 ? ` de ${val(wv).p} previstas` : ''}
+            </div>
+            <p className="mt-1 text-xs leading-snug text-muted">
+              Media de las últimas 4 semanas: {fmtNum(avg4)} {groupLabel}{planNow > 0 ? ` (tu rutina actual prevé ${planNow})` : ''}.
+              {' '}Barra = hechas · raya = previstas por la rutina vigente esa semana.
+              {group === 'total' ? ' El total cuenta cada serie una vez.' : ' Cuenta las series de los ejercicios donde este músculo es principal.'}
+              {' '}Toca una semana para ver el reparto abajo.
+            </p>
           </>
         )}
       </Card>

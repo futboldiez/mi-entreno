@@ -1,5 +1,6 @@
 import type { Exercise, Routine, Session, SetLog } from '../db'
 import { addDays, startOfWeek } from './dates'
+import { routineAt } from './routine'
 
 /** Grupos para el volumen semanal. Cada serie cuenta una vez en cada grupo de sus músculos principales. */
 export const MUSCLE_GROUPS: { key: string; label: string; muscles: string[] }[] = [
@@ -116,6 +117,30 @@ export function sessionsPerWeek(sessions: Session[], today: string, weeks = 12) 
     const ws = addDays(end, -7 * i)
     const we = addDays(ws, 6)
     out.push({ weekStart: ws, count: sessions.filter((s) => s.status === 'done' && s.date >= ws && s.date <= we).length })
+  }
+  return out
+}
+
+export interface WeekVolume { weekStart: string; done: Volume; planned: Volume; doneTotal: number; plannedTotal: number }
+
+/**
+ * Series por grupo muscular semana a semana (lunes a domingo), las últimas `weeks` hasta `today`.
+ * Las previstas salen de la rutina vigente esa semana (0 antes de empezar a usar la app);
+ * en readaptación, máx. 2 series por ejercicio.
+ */
+export function weeklyVolume(sessions: Session[], sets: SetLog[], routines: Routine[], exMap: Map<string, Exercise>, today: string, readaptationUntil: string | undefined, weeks = 12): WeekVolume[] {
+  const end = startOfWeek(today)
+  const sesDate = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id!, s.date]))
+  const out: WeekVolume[] = []
+  for (let i = weeks - 1; i >= 0; i--) {
+    const ws = addDays(end, -7 * i)
+    const we = addDays(ws, 6)
+    const weekSets = sets.filter((st) => { const d = sesDate.get(st.sessionId); return !!d && d >= ws && d <= we })
+    const routine = routineAt(routines, we < today ? we : today)
+    const readapt = !!readaptationUntil && ws <= readaptationUntil
+    // Total = series reales (una serie de press cuenta una vez, aunque trabaje pecho, tríceps y hombro).
+    const plannedTotal = (routine?.days ?? []).flatMap((d) => d.items).reduce((a, it) => a + (readapt ? Math.min(2, it.sets) : it.sets), 0)
+    out.push({ weekStart: ws, done: volumeOf(weekSets, exMap), planned: plannedVolume(routine, exMap, readapt), doneTotal: weekSets.length, plannedTotal })
   }
   return out
 }
