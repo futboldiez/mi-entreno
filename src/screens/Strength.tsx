@@ -173,7 +173,7 @@ export function StrengthScreen() {
                 </div>
               )
             })}
-            <p className="pt-1 text-xs text-muted">Hechas / previstas en la rutina. Cuenta solo los músculos principales de cada ejercicio.</p>
+            <p className="pt-1 text-xs text-muted">Hechas / previstas por la rutina de esa semana. Cuenta solo los músculos principales de cada ejercicio.</p>
           </div>
         )}
       </Card>
