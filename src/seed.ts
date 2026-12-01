@@ -1,5 +1,6 @@
 import { db, type Exercise, type Routine } from './db'
 import { nowIso } from './lib/dates'
+import { BUILTIN_RECIPES } from './recipes'
 
 const C = (e: Omit<Exercise, 'kind' | 'restSec' | 'unit'> & Partial<Pick<Exercise, 'restSec' | 'unit'>>): Exercise =>
   ({ kind: 'compound', restSec: 180, unit: 'reps', ...e })
@@ -353,9 +354,10 @@ export const WEEK_EXTRAS: Record<number, { name: string; detail: string }> = {
 }
 
 export async function ensureSeed() {
-  await db.transaction('rw', db.exercises, db.routines, db.profile, async () => {
-    // Los ejercicios de serie se actualizan siempre (mejoras de contenido); los propios no se tocan.
+  await db.transaction('rw', db.exercises, db.routines, db.profile, db.recipes, async () => {
+    // Ejercicios y recetas de serie se actualizan siempre (mejoras de contenido); los propios no se tocan.
     await db.exercises.bulkPut(BUILTIN_EXERCISES)
+    await db.recipes.bulkPut(BUILTIN_RECIPES)
     if (!(await db.profile.get('me'))) {
       await db.profile.put({
         id: 'me',

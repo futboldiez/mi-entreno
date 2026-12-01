@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info } from 'lucide-react'
+import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck } from 'lucide-react'
 import { db } from '../db'
 import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
 import { useProfile } from '../lib/data'
@@ -13,6 +13,10 @@ export function More() {
   const nav = useNavigate()
   return (
     <Page title="Más">
+      <List>
+        <Row icon={<HeartPulse size={18} />} label="Salud" sub="Molestias, sueño, energía y recuperación" onClick={() => nav('/health')} />
+        <Row icon={<ClipboardCheck size={18} />} label="Check-in semanal" onClick={() => nav('/checkin')} />
+      </List>
       <List>
         <Row icon={<User size={18} />} label="Perfil y preferencias" onClick={() => nav('/profile')} />
         <Row icon={<ListChecks size={18} />} label="Editar rutina" onClick={() => nav('/routine')} />
@@ -27,7 +31,6 @@ export function More() {
       <SectionTitle>Próximamente</SectionTitle>
       <Card>
         <ul className="space-y-1 text-sm text-muted">
-          <li><b className="text-ink">Fase 2:</b> cardio progresivo, menús, recetas sin lentejas, lista de la compra y hábitos.</li>
           <li><b className="text-ink">Fase 3:</b> fotos privadas y comparador deslizante.</li>
           <li><b className="text-ink">Fase 4:</b> resúmenes para analizar con una IA, solo si tú lo decides.</li>
         </ul>
@@ -63,9 +66,18 @@ export function Profile() {
         <Field label="Primera evaluación"><Input type="date" value={profile.firstEvaluation} onChange={(e) => upd({ firstEvaluation: e.target.value })} /></Field>
       </Card>
       <Card className="space-y-2">
-        <Field label="Alergias" hint="Se excluirán de menús y recetas (fase 2). Revisa siempre etiquetas: puede haber trazas o ingredientes ocultos en productos preparados.">
-          <Input value={profile.allergies.join(', ')} onChange={(e) => upd({ allergies: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
+        <Field label="Alergias" hint="Se excluyen de menús, recetas y sugerencias. Revisa siempre etiquetas: puede haber trazas o ingredientes ocultos en productos preparados.">
+          <Input defaultValue={profile.allergies.join(', ')} onBlur={(e) => upd({ allergies: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
         </Field>
+      </Card>
+      <Card>
+        <label className="flex items-center gap-3">
+          <input type="checkbox" checked={!!profile.showProtein} onChange={(e) => upd({ showProtein: e.target.checked })} className="size-5 accent-[var(--accent)]" />
+          <span className="flex-1">
+            <span className="block">Mostrar proteína aproximada</span>
+            <span className="block text-sm text-muted">Opcional. Referencia flexible: 120–140 g al día.</span>
+          </span>
+        </label>
       </Card>
       <Card>
         <div className="mb-2 flex items-center gap-2 text-sm font-medium text-muted"><Moon size={16} /> Tema</div>
@@ -78,7 +90,7 @@ export function Profile() {
 export function DataScreen() {
   const profile = useProfile()
   const counts = useLiveQuery(async () => ({
-    sessions: await db.sessions.count(), sets: await db.sets.count(), evals: await db.evaluations.count(), pains: await db.pains.count(), weights: await db.weights.count(),
+    sessions: await db.sessions.count(), sets: await db.sets.count(), evals: await db.evaluations.count(), pains: await db.pains.count(), weights: await db.weights.count(), acts: await db.activities.count(),
   }))
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<string>()
@@ -95,15 +107,15 @@ export function DataScreen() {
         <div className="mt-1">{profile.lastBackupAt ? `Última copia: ${fmtDate(profile.lastBackupAt.slice(0, 10))}.` : 'Aún no hay ninguna copia.'}</div>
       </Banner>
       <Card>
-        <div className="text-sm text-muted">{counts.sessions} entrenos · {counts.sets} series · {counts.evals} evaluaciones · {counts.weights} pesajes · {counts.pains} molestias</div>
+        <div className="text-sm text-muted">{counts.sessions} entrenos · {counts.sets} series · {counts.acts} actividades · {counts.evals} evaluaciones · {counts.weights} pesajes · {counts.pains} molestias</div>
         {persisted === false && <div className="mt-1 text-xs text-muted">Almacenamiento persistente no concedido por el navegador: las copias son aún más importantes.</div>}
       </Card>
       <Button size="lg" full onClick={async () => { if (await backupNow()) setMsg('Copia creada.') }}><Download size={18} /> Hacer copia (JSON)</Button>
 
       <SectionTitle>Exportar a hoja de cálculo (CSV)</SectionTitle>
-      <div className="grid grid-cols-3 gap-2">
-        {(['series', 'evaluaciones', 'molestias'] as const).map((k) => (
-          <Button key={k} variant="secondary" size="sm" onClick={() => exportCSV(k)}><FileSpreadsheet size={16} /> {k[0].toUpperCase() + k.slice(1)}</Button>
+      <div className="grid grid-cols-2 gap-2">
+        {([['series', 'Series'], ['evaluaciones', 'Evaluaciones'], ['molestias', 'Molestias'], ['actividades', 'Cardio'], ['habitos', 'Hábitos']] as const).map(([k, label]) => (
+          <Button key={k} variant="secondary" size="sm" onClick={() => exportCSV(k)}><FileSpreadsheet size={16} /> {label}</Button>
         ))}
       </div>
 

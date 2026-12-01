@@ -33,11 +33,13 @@ En el repositorio: *Settings → Pages → Source: GitHub Actions*.
 - `src/seed.ts`: biblioteca de ejercicios y rutina inicial.
 - `src/lib/progression.ts`: doble progresión; con molestias recientes nunca sugiere subir carga.
 - `src/lib/pain.ts`: avisos de valoración profesional (dolor ≥ 7, empeora o persiste más de 2 semanas).
-- `src/screens/`: pantallas (Hoy, Entreno, Sesión, Progreso, Salud, Más).
+- `src/recipes.ts`: recetario. `src/lib/food.ts`: exclusión de alérgenos, generador de menú y lista de la compra.
+- `src/lib/cardio.ts`: fases del plan de cardio y señales para avanzar.
+- `src/screens/`: pantallas (Hoy, Entreno, Cardio, Comida, Progreso, Salud, Más).
 
 ## Fases
 
 1. ✅ MVP: rutina, registro de series con temporizador, historial, progresión, peso, evaluaciones, molestias y copias.
-2. Cardio progresivo, menús, recetas sin lentejas, lista de la compra y hábitos.
+2. ✅ Cardio progresivo por fases (avanza según tolerancia, no por fecha), registro de actividades, menú semanal generado, recetas sin lentejas, lista de la compra, hábitos y check-in semanal.
 3. Fotos privadas y comparador deslizante.
 4. Resúmenes para analizar con una IA (opcional, con consentimiento).

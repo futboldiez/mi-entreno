@@ -124,6 +124,83 @@ export interface Profile {
   firstEvaluation: string
   lastBackupAt?: string
   createdAt: string
+  // Fase 2
+  cardioStage?: number
+  showProtein?: boolean
+  favoriteRecipes?: string[]
+  shoppingPeople?: number
+}
+
+export type ActivityType = 'caminata' | 'carrera' | 'bici' | 'futbol' | 'otro'
+export interface Activity {
+  id?: number
+  date: string
+  type: ActivityType
+  durationMin: number
+  distanceKm?: number
+  avgHr?: number
+  rpe?: number // esfuerzo percibido 1–10
+  feel?: string
+  notes?: string
+  /** Fase del plan de cardio en la que se hizo (si era del plan). */
+  stage?: number
+}
+
+export type Meal = 'desayuno' | 'comida' | 'merienda' | 'cena'
+export const MEALS: Meal[] = ['desayuno', 'comida', 'merienda', 'cena']
+
+export type Aisle = 'Carne y pescado' | 'Frutas y verduras' | 'Lácteos y huevos' | 'Despensa' | 'Panadería' | 'Congelados'
+export interface Ingredient {
+  name: string
+  qty?: number
+  unit?: string
+  aisle: Aisle
+  /** Producto preparado: revisar etiqueta (alérgenos ocultos / trazas). */
+  check?: boolean
+  optional?: boolean
+}
+
+export interface Recipe {
+  id: string
+  name: string
+  meals: Meal[]
+  timeMin: number
+  difficulty: 1 | 2 | 3
+  proteinG?: number
+  plate?: string
+  ingredients: Ingredient[]
+  steps: string[]
+  tip?: string
+  custom?: boolean
+}
+
+/** recipeId, 'casa' (lo que haya en casa) o 'libre' (comida libre / fuera). */
+export type Slot = string | null
+export interface MealPlan {
+  weekStart: string
+  days: Record<string, Partial<Record<Meal, Slot>>>
+}
+
+export interface ShoppingItem { name: string; qty: string; aisle: Aisle | 'Otros'; checked: boolean; manual?: boolean; check?: boolean }
+export interface ShoppingList { weekStart: string; items: ShoppingItem[]; people: number }
+
+export interface HabitDay {
+  date: string
+  fruit?: number
+  veg?: boolean
+  water?: boolean
+  soda?: number
+  fastFood?: boolean
+  protein?: number
+}
+
+export interface CheckIn {
+  id?: number
+  weekStart: string
+  sleep?: number // 1–5
+  energy?: number
+  recovery?: number
+  notes?: string
 }
 
 export class AppDB extends Dexie {
@@ -135,6 +212,12 @@ export class AppDB extends Dexie {
   weights!: EntityTable<WeighIn, 'id'>
   pains!: EntityTable<Pain, 'id'>
   profile!: EntityTable<Profile, 'id'>
+  activities!: EntityTable<Activity, 'id'>
+  recipes!: EntityTable<Recipe, 'id'>
+  mealPlans!: EntityTable<MealPlan, 'weekStart'>
+  shopping!: EntityTable<ShoppingList, 'weekStart'>
+  habits!: EntityTable<HabitDay, 'date'>
+  checkins!: EntityTable<CheckIn, 'id'>
 
   constructor() {
     super('mi-entreno')
@@ -148,9 +231,20 @@ export class AppDB extends Dexie {
       pains: '++id, date, location, exerciseId, sessionId',
       profile: 'id',
     })
+    this.version(2).stores({
+      activities: '++id, date, type',
+      recipes: 'id, name',
+      mealPlans: 'weekStart',
+      shopping: 'weekStart',
+      habits: 'date',
+      checkins: '++id, weekStart',
+    })
   }
 }
 
 export const db = new AppDB()
 
-export const TABLES = ['exercises', 'routines', 'sessions', 'sets', 'evaluations', 'weights', 'pains', 'profile'] as const
+export const TABLES = [
+  'exercises', 'routines', 'sessions', 'sets', 'evaluations', 'weights', 'pains', 'profile',
+  'activities', 'recipes', 'mealPlans', 'shopping', 'habits', 'checkins',
+] as const

@@ -70,8 +70,20 @@ export function toCSV(rows: Record<string, unknown>[], columns: string[]) {
   return '﻿' + lines.join('\n')
 }
 
-export async function exportCSV(kind: 'series' | 'evaluaciones' | 'molestias') {
+export type CsvKind = 'series' | 'evaluaciones' | 'molestias' | 'actividades' | 'habitos'
+
+export async function exportCSV(kind: CsvKind) {
   let csv = ''
+  if (kind === 'actividades') {
+    const rows = await db.activities.orderBy('date').toArray()
+    csv = toCSV(rows as unknown as Record<string, unknown>[], ['date', 'type', 'durationMin', 'distanceKm', 'avgHr', 'rpe', 'feel', 'stage', 'notes'])
+    return saveFile(`mi-entreno-${kind}-${todayStr()}.csv`, new Blob([csv], { type: 'text/csv' }))
+  }
+  if (kind === 'habitos') {
+    const rows = await db.habits.orderBy('date').toArray()
+    csv = toCSV(rows as unknown as Record<string, unknown>[], ['date', 'fruit', 'veg', 'water', 'soda', 'fastFood', 'protein'])
+    return saveFile(`mi-entreno-${kind}-${todayStr()}.csv`, new Blob([csv], { type: 'text/csv' }))
+  }
   if (kind === 'series') {
     const [sets, sessions, exercises] = await Promise.all([db.sets.toArray(), db.sessions.toArray(), db.exercises.toArray()])
     const sMap = new Map(sessions.map((s) => [s.id, s]))

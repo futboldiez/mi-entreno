@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams, Navigate } from 'react-router'
 import { Plus, Trash2 } from 'lucide-react'
 import { db } from '../db'
-import { Page, Button, Banner, List, Row, Empty, SectionTitle, Card } from '../components/ui'
+import { Page, Button, Banner, List, Row, Empty, SectionTitle, Card, Chips } from '../components/ui'
 import { PainForm } from '../components/PainForm'
 import { LineChart } from '../components/LineChart'
 import { professionalAdvice, TREND_LABEL, MOMENT_LABEL } from '../lib/pain'
@@ -13,12 +14,14 @@ export function Health() {
   const nav = useNavigate()
   const pains = useLiveQuery(() => db.pains.orderBy('date').reverse().toArray())
   const exMap = useExerciseMap()
-  if (!pains || !exMap) return null
+  const checkins = useLiveQuery(() => db.checkins.orderBy('weekStart').toArray())
+  const [metric, setMetric] = useState<'sleep' | 'energy' | 'recovery'>('sleep')
+  if (!pains || !exMap || !checkins) return null
   const advice = professionalAdvice(pains)
   const locations = [...new Set(pains.map((p) => p.location))]
 
   return (
-    <Page title="Salud" subtitle="Molestias y recuperación" action={<Button size="sm" onClick={() => nav('/pain/new')}><Plus size={16} /> Molestia</Button>}>
+    <Page title="Salud" back subtitle="Molestias y recuperación" action={<Button size="sm" onClick={() => nav('/pain/new')}><Plus size={16} /> Molestia</Button>}>
       {advice.length > 0 && (
         <Banner tone="warn">
           <b>Recomendación: valoración profesional.</b>
@@ -51,7 +54,24 @@ export function Health() {
           ))}
         </List>
       )}
-      <p className="px-1 text-xs text-muted">Sueño, energía y recuperación semanal llegarán con los check-ins semanales.</p>
+      <SectionTitle action={<button className="text-sm text-accent" onClick={() => nav('/checkin')}>+ Esta semana</button>}>Sueño, energía y recuperación</SectionTitle>
+      {checkins.length === 0 ? <Empty>Haz el check-in semanal (1 minuto) para ver cómo evolucionan.</Empty> : (
+        <>
+          {checkins.length > 1 && (
+            <Card>
+              <Chips size="sm" value={metric} onChange={setMetric} options={[{ value: 'sleep', label: 'Sueño' }, { value: 'energy', label: 'Energía' }, { value: 'recovery', label: 'Recuperación' }]} />
+              <div className="mt-2"><LineChart height={110} points={checkins.filter((c) => c[metric]).map((c) => ({ date: c.weekStart, value: c[metric]! }))} /></div>
+            </Card>
+          )}
+          <List>
+            {[...checkins].reverse().slice(0, 8).map((c) => (
+              <Row key={c.id} label={`Semana del ${fmtDate(c.weekStart, false)}`}
+                sub={`Sueño ${c.sleep ?? '–'}/5 · Energía ${c.energy ?? '–'}/5 · Recuperación ${c.recovery ?? '–'}/5`}
+                onClick={() => nav(`/checkin?semana=${c.weekStart}`)} />
+            ))}
+          </List>
+        </>
+      )}
     </Page>
   )
 }

@@ -5,6 +5,7 @@ import { estimateMinutes, isReadaptation, startSession, useActiveRoutine, useAct
 import { weekdayName, todayStr } from '../lib/dates'
 import { fmtTarget } from '../lib/sets'
 import { targetSetsFor } from '../lib/progression'
+import { TrainTabs } from '../components/TrainTabs'
 
 export default function Train() {
   const nav = useNavigate()
@@ -23,7 +24,9 @@ export default function Train() {
   }
 
   return (
-    <Page title="Entreno" subtitle={`${routine.name} · v${routine.version}`}>
+    <Page title="Entreno">
+      <TrainTabs />
+      <p className="px-1 text-sm text-muted">{routine.name} · v{routine.version}</p>
       {active && <Banner tone="accent">Tienes un entreno en curso ({active.dayName}). <button className="font-semibold text-accent" onClick={() => nav(`/session/${active.id}`)}>Continuar</button></Banner>}
 
       <div className="grid grid-cols-2 gap-3">

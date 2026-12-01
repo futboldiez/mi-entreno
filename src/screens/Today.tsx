@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight } from 'lucide-react'
+import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck } from 'lucide-react'
+import { HabitsCard } from '../components/HabitsCard'
+import { stageInfo } from '../lib/cardio'
 import { db } from '../db'
 import { WEEK_EXTRAS } from '../seed'
 import { Page, Card, Button, Banner, SectionTitle, Stat } from '../components/ui'
@@ -22,9 +24,14 @@ export default function Today() {
   const weekSessions = useLiveQuery(() => db.sessions.where('date').between(weekStart, addDays(weekStart, 6), true, true).filter((s) => s.status === 'done').toArray(), [weekStart])
   const lastEval = useLiveQuery(() => db.evaluations.orderBy('date').last())
   const pains = useLiveQuery(() => db.pains.toArray())
-  const counts = useLiveQuery(async () => (await db.sessions.count()) + (await db.evaluations.count()) + (await db.weights.count()))
+  const counts = useLiveQuery(async () => (await db.sessions.count()) + (await db.evaluations.count()) + (await db.weights.count()) + (await db.activities.count()))
+  const todayActs = useLiveQuery(() => db.activities.where('date').equals(today).toArray(), [today])
+  const weekCheckin = useLiveQuery(async () => (await db.checkins.where('weekStart').equals(startOfWeek(today)).count()) > 0, [today])
 
-  if (!profile || !exMap || !weekSessions) return null
+  if (!profile || !exMap || !weekSessions || !todayActs) return null
+
+  const isCardioDay = wd === 2 || wd === 7
+  const stage = stageInfo(profile.cardioStage ?? 1)
 
   const readapt = isReadaptation(profile.readaptationUntil, today)
   const todayDay = routine?.days.find((d) => d.weekday === wd)
@@ -80,13 +87,22 @@ export default function Today() {
             </>
           ) : (
             <>
-              <div className="text-xs font-semibold uppercase tracking-wider text-muted">Hoy</div>
-              <div className="mt-1 text-2xl font-semibold">{WEEK_EXTRAS[wd]?.name ?? 'Libre'}</div>
-              <div className="mt-1 text-sm text-muted">{WEEK_EXTRAS[wd]?.detail}</div>
+              <div className={`text-xs font-semibold uppercase tracking-wider ${isCardioDay ? 'text-accent' : 'text-muted'}`}>
+                {isCardioDay ? `Cardio · fase ${stage.n}` : 'Hoy'}
+              </div>
+              <div className="mt-1 text-2xl font-semibold">{isCardioDay ? stage.title : WEEK_EXTRAS[wd]?.name ?? 'Libre'}</div>
+              <div className="mt-1 text-sm text-muted">{isCardioDay ? stage.session : WEEK_EXTRAS[wd]?.detail}</div>
               {nextDay && (
-                <div className="mt-3 text-sm">Próximo entreno: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
+                <div className="mt-3 text-sm">Próximo gimnasio: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
               )}
-              <div className="mt-4"><Button variant="secondary" full onClick={() => nav('/train')}>Entrenar otro día de la rutina</Button></div>
+              <div className="mt-4 space-y-2">
+                {todayActs.length > 0 ? (
+                  <Button variant="secondary" full onClick={() => nav('/cardio')}><Check size={18} /> {todayActs.length === 1 ? 'Actividad registrada' : `${todayActs.length} actividades registradas`}</Button>
+                ) : (
+                  <Button size={isCardioDay ? 'lg' : 'md'} variant={isCardioDay ? 'primary' : 'secondary'} full onClick={() => nav('/cardio/new')}><Footprints size={18} /> Registrar actividad</Button>
+                )}
+                <Button variant="ghost" full onClick={() => nav('/train')}>Entrenar otro día de la rutina</Button>
+              </div>
             </>
           )}
         </Card>
@@ -150,14 +166,31 @@ export default function Today() {
         </Banner>
       )}
 
+      {wd >= 5 && weekCheckin === false && (
+        <Card onClick={() => nav('/checkin')} className="border-accent/40">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent"><ClipboardCheck size={18} /></span>
+            <div className="flex-1">
+              <div className="font-semibold">Check-in semanal</div>
+              <div className="text-sm text-muted">Sueño, energía y recuperación · 1 minuto</div>
+            </div>
+            <ChevronRight className="text-muted" />
+          </div>
+        </Card>
+      )}
+
+      <SectionTitle action={<button className="text-sm text-accent" onClick={() => nav('/food/habits')}>Ver resumen</button>}>Hábitos de hoy</SectionTitle>
+      <Card><HabitsCard date={today} compact /></Card>
+
       <SectionTitle>Accesos rápidos</SectionTitle>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-4 gap-2">
         {[
           { label: 'Peso', icon: Scale, to: '/progress?peso=1' },
+          { label: 'Cardio', icon: Footprints, to: '/cardio/new' },
           { label: 'Molestia', icon: Activity, to: '/pain/new' },
           { label: 'Medidas', icon: Ruler, to: '/evaluation/new' },
         ].map(({ label, icon: Icon, to }) => (
-          <Card key={label} onClick={() => nav(to)} className="flex flex-col items-center gap-2 py-4 text-center">
+          <Card key={label} onClick={() => nav(to)} className="flex flex-col items-center gap-2 px-1 py-4 text-center">
             <Icon size={22} className="mx-auto text-accent" />
             <span className="text-sm font-medium">{label}</span>
           </Card>
