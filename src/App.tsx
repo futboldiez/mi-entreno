@@ -14,6 +14,7 @@ import { More, Profile, DataScreen, Rir, About } from './screens/More'
 import { CardioHome, ActivityScreen } from './screens/Cardio'
 import { MenuScreen, RecipesScreen, RecipeDetail, ShoppingScreen, HabitsScreen } from './screens/Food'
 import CheckInScreen from './screens/CheckIn'
+import { SupplementsScreen, SupplementDetail } from './screens/Supplements'
 import { PhotosHome, PhotoSession, PhotoCompare } from './screens/Photos'
 import { StrengthScreen } from './screens/Strength'
 import { ReportScreen, TimelineScreen } from './screens/Report'
@@ -51,6 +52,8 @@ function Shell() {
         <Route path="/food/recipe/:id" element={<RecipeDetail />} />
         <Route path="/food/shopping" element={<ShoppingScreen />} />
         <Route path="/food/habits" element={<HabitsScreen />} />
+        <Route path="/food/supplements" element={<SupplementsScreen />} />
+        <Route path="/food/supplement/:id" element={<SupplementDetail />} />
         <Route path="/checkin" element={<CheckInScreen />} />
         <Route path="/assistant" element={<AssistantHome />} />
         <Route path="/assistant/learn" element={<LearnScreen />} />

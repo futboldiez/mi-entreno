@@ -120,7 +120,7 @@ export function DataScreen() {
 
       <SectionTitle>Exportar a hoja de cálculo (CSV)</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
-        {([['series', 'Series'], ['evaluaciones', 'Evaluaciones'], ['molestias', 'Molestias'], ['actividades', 'Cardio'], ['habitos', 'Hábitos']] as const).map(([k, label]) => (
+        {([['series', 'Series'], ['evaluaciones', 'Evaluaciones'], ['molestias', 'Molestias'], ['actividades', 'Cardio'], ['habitos', 'Hábitos'], ['suplementos', 'Suplementos']] as const).map(([k, label]) => (
           <Button key={k} variant="secondary" size="sm" onClick={() => exportCSV(k)}><FileSpreadsheet size={16} /> {label}</Button>
         ))}
       </div>

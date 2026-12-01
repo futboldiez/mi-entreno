@@ -6,13 +6,14 @@ import { allowedRecipes } from './food'
 import { MEASURE_INFO } from './measures'
 import { fmtSetsCompact } from './sets'
 import { ACTIVITY_LABEL, stageInfo } from './cardio'
+import { creatineStarts } from './supplements'
 
 /**
  * Texto para pegar, si tú quieres, en una IA externa (ChatGPT, Claude…).
  * La app no envía nada: solo genera el texto. Nunca incluye fotos ni tu nombre.
  */
 
-export type ExportSection = 'contexto' | 'alergias' | 'entreno' | 'cardio' | 'medidas' | 'molestias' | 'bienestar' | 'comida' | 'personal'
+export type ExportSection = 'contexto' | 'alergias' | 'entreno' | 'cardio' | 'medidas' | 'molestias' | 'bienestar' | 'comida' | 'suplementos' | 'personal'
 
 export const EXPORT_SECTIONS: { key: ExportSection; label: string; desc: string; health?: boolean; on: boolean }[] = [
   { key: 'contexto', label: 'Rutina y fase actual', desc: 'Días, ejercicios, series y repeticiones; si estás en readaptación.', on: true },
@@ -23,6 +24,7 @@ export const EXPORT_SECTIONS: { key: ExportSection; label: string; desc: string;
   { key: 'medidas', label: 'Medidas y peso', desc: 'Evaluaciones y media de peso por semana.', health: true, on: false },
   { key: 'molestias', label: 'Molestias', desc: 'Zona, intensidad, momento y evolución.', health: true, on: false },
   { key: 'bienestar', label: 'Sueño, energía y recuperación', desc: 'Check-ins semanales.', health: true, on: false },
+  { key: 'suplementos', label: 'Suplementos', desc: 'Qué tomas, dosis, fechas de inicio, tomas y efectos anotados.', health: true, on: false },
   { key: 'personal', label: 'Altura y edad', desc: 'Datos básicos, sin nombre.', on: false },
 ]
 
@@ -43,6 +45,7 @@ const RULES = `Instrucciones para el asistente:
 - No valores el aspecto físico, no des puntuaciones estéticas y no fomentes obsesión con calorías o peso.
 - Respeta las alergias indicadas y avisa del riesgo de contaminación cruzada o trazas.
 - Los cambios de rutina son propuestas: yo decido si los aplico.
+- Si tomo creatina, ten en cuenta que puede subir el peso por agua (no grasa). No recomiendes dosis mayores ni suplementos nuevos sin una justificación clara.
 - Estoy aprendiendo sobre gimnasio y nutrición: explícalo de forma sencilla y breve.`
 
 export function buildExport(d: AssistantData, opts: { sections: Set<ExportSection>; weeks: number; question: string }, today: string) {
@@ -99,6 +102,8 @@ export function buildExport(d: AssistantData, opts: { sections: Set<ExportSectio
     const show = evals.filter((e, i) => i === 0 || inP(e.date))
     L.push('', '## Evaluaciones' + (show.length ? '' : ': ninguna'))
     for (const e of show) L.push(`${e.date}${e === evals[0] ? ' (inicial)' : ''}: ` + MEASURES.filter((k) => e[k] !== undefined).map((k) => `${MEASURE_INFO[k].label} ${fmtNum(e[k])} ${MEASURE_INFO[k].unit}`).join(', '))
+    const cs = creatineStarts(d.supplements)
+    if (cs.length) L.push(`Creatina desde: ${cs.join(', ')} (puede influir en el peso por agua).`)
     const ws = d.weights.filter((w) => inP(w.date))
     if (ws.length) {
       const byWeek = new Map<string, number[]>()
@@ -128,6 +133,18 @@ export function buildExport(d: AssistantData, opts: { sections: Set<ExportSectio
     } else L.push('Sin registros.')
     const rec = allowedRecipes(d.recipes, d.profile.allergies)
     L.push(`Recetas aptas de mi recetario: ${rec.map((r) => r.name).join('; ')}.`)
+  }
+
+  if (s.has('suplementos')) {
+    L.push('', '## Suplementos')
+    if (!d.supplements.length) L.push('Ninguno registrado.')
+    for (const sp of d.supplements) {
+      const logs = d.supplementLogs.filter((l) => l.supplementId === sp.id && inP(l.date))
+      const servings = logs.reduce((a, l) => a + l.servings, 0)
+      L.push(`${sp.name}${sp.product ? ` (${sp.product})` : ''}: ${fmtNum(sp.dose)} ${sp.unit} ${sp.schedule === 'daily' ? 'al día' : 'según el día'}${sp.proteinPerServing ? `, ${fmtNum(sp.proteinPerServing)} g de proteína por ración` : ''}. ` +
+        `Periodos: ${sp.periods.map((p) => `${p.start} → ${p.end ?? 'actual'}`).join('; ')}. En el periodo: ${sp.schedule === 'daily' ? `${logs.length} días con toma` : `${servings} raciones`}.`)
+      for (const e of d.supplementEffects.filter((x) => x.supplementId === sp.id && inP(x.date))) L.push(`  Efecto ${e.date}: ${e.description} (${e.intensity}${e.resolved ? ', resuelto' : ''})`)
+    }
   }
 
   L.push('', '(Este texto no incluye fotos ni mi nombre.)')

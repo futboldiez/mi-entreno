@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
 import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck, Sparkles } from 'lucide-react'
 import { HabitsCard } from '../components/HabitsCard'
+import { SupplementsToday } from '../components/SupplementsToday'
 import { stageInfo } from '../lib/cardio'
 import { db } from '../db'
 import { WEEK_EXTRAS } from '../seed'
@@ -26,6 +27,7 @@ export default function Today() {
   const pains = useLiveQuery(() => db.pains.toArray())
   const counts = useLiveQuery(async () => (await db.sessions.count()) + (await db.evaluations.count()) + (await db.weights.count()) + (await db.activities.count()))
   const todayActs = useLiveQuery(() => db.activities.where('date').equals(today).toArray(), [today])
+  const hasSupps = useLiveQuery(async () => (await db.supplements.count()) > 0)
   const weekCheckin = useLiveQuery(async () => (await db.checkins.where('weekStart').equals(startOfWeek(today)).count()) > 0, [today])
 
   if (!profile || !exMap || !weekSessions || !todayActs) return null
@@ -181,6 +183,12 @@ export default function Today() {
 
       <SectionTitle action={<button className="text-sm text-accent" onClick={() => nav('/food/habits')}>Ver resumen</button>}>Hábitos de hoy</SectionTitle>
       <Card><HabitsCard date={today} compact /></Card>
+      {hasSupps && (
+        <>
+          <SectionTitle action={<button className="text-sm text-accent" onClick={() => nav('/food/supplements')}>Ver semana</button>}>Suplementos</SectionTitle>
+          <SupplementsToday date={today} showProtein={profile.showProtein} />
+        </>
+      )}
 
       <Card onClick={() => nav('/assistant')}>
         <div className="flex items-center gap-3">

@@ -4,7 +4,7 @@ import { fmtNum } from '../lib/format'
 export interface Point { date: string; value: number }
 
 /** Gráfica de línea mínima en SVG. Eje X proporcional al tiempo. */
-export function LineChart({ points, unit = '', height = 150, trend }: { points: Point[]; unit?: string; height?: number; trend?: Point[] }) {
+export function LineChart({ points, unit = '', height = 150, trend, markers }: { points: Point[]; unit?: string; height?: number; trend?: Point[]; markers?: string[] }) {
   if (points.length === 0) return <div className="grid h-24 place-items-center text-sm text-muted">Sin datos todavía</div>
   const W = 340, H = height, padL = 6, padR = 6, padT = 14, padB = 22
   const all = [...points, ...(trend ?? [])]
@@ -24,6 +24,9 @@ export function LineChart({ points, unit = '', height = 150, trend }: { points: 
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Gráfica de evolución">
       {[0.25, 0.5, 0.75].map((f) => (
         <line key={f} x1={padL} x2={W - padR} y1={padT + f * (H - padT - padB)} y2={padT + f * (H - padT - padB)} stroke="var(--line)" strokeWidth="1" />
+      ))}
+      {(markers ?? []).filter((m) => t1 > t0 && new Date(m).getTime() >= t0 && new Date(m).getTime() <= t1).map((m) => (
+        <line key={m} x1={x(m)} x2={x(m)} y1={padT - 4} y2={H - padB} stroke="var(--info)" strokeWidth="1.5" strokeDasharray="3 3" />
       ))}
       {trend && trend.length > 1 && <path d={path(trend)} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
       <path d={path(points)} fill="none" stroke={trend ? 'var(--muted)' : 'var(--accent)'} strokeOpacity={trend ? 0.5 : 1} strokeWidth={trend ? 1.5 : 2.5} strokeLinejoin="round" strokeLinecap="round" />

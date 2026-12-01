@@ -15,6 +15,10 @@ App personal de entrenamiento, evolución física y salud. Es una PWA: se instal
 - La copia normal **no incluye fotos**. Si quieres guardarlas también, usa *Copia completa con fotos* (ocupa más).
 - *Importar copia* restaura todo (reemplaza lo que haya; las fotos solo si la copia las incluye).
 
+## Suplementos
+
+*Comida → Suplementos* (y en *Hoy*): creatina, proteína u otros, con dosis, producto, composición, revisión de alérgenos, fechas de inicio e interrupción, tomas, historial, efectos y recordatorio opcional dentro de la app. El análisis del peso marca el inicio de la creatina para no interpretar una subida por agua como grasa. La app no recomienda dosis mayores ni suplementos nuevos.
+
 ## Desarrollo (en el PC)
 
 ```
@@ -37,6 +41,7 @@ En el repositorio: *Settings → Pages → Source: GitHub Actions*.
 - `src/recipes.ts`: recetario. `src/lib/food.ts`: exclusión de alérgenos, generador de menú y lista de la compra.
 - `src/lib/cardio.ts`: fases del plan de cardio y señales para avanzar.
 - `src/lib/assistant.ts`: reglas del asistente local (hechos / estimación / sugerencia / por qué). `src/lib/aiExport.ts`: texto opcional para IA externa. `src/lib/learn.ts`: explicaciones.
+- `src/lib/supplements.ts`: suplementos, tomas y proteína de los batidos.
 - `src/lib/photos.ts`: compresión local de fotos (sin metadatos). `src/lib/stats.ts` y `src/lib/report.ts`: gráficas, informe mensual y cronología.
 - `src/screens/`: pantallas (Hoy, Entreno, Cardio, Comida, Progreso, Salud, Más).
 

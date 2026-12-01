@@ -9,6 +9,7 @@ import { suggest, targetSetsFor, type LastResult, type Suggestion } from './prog
 import { topValue } from './stats'
 import type { ReportData } from './report'
 import type { LearnKey } from './learn'
+import { creatineStarts } from './supplements'
 
 /**
  * Asistente local: reglas transparentes sobre los datos registrados.
@@ -343,6 +344,36 @@ export function analyze(d: AssistantData, today: string): Insight[] {
         suggestion: `Si quieres sumar alguna, estas recetas ya la incluyen: ${withVeg.map((r) => r.name).join(', ')}.`,
         why: 'Es una forma fácil de añadirla sin cambiar tu forma de comer.' })
     }
+  }
+
+  // ── Suplementos: la creatina puede subir el peso por agua ──
+  const cStart = creatineStarts(d.supplements).at(-1)
+  if (cStart && cStart <= today && cStart >= addDays(today, -56)) {
+    const ws = [...d.weights.map((w) => ({ date: w.date, v: w.kg })), ...d.evaluations.filter((e) => e.weight !== undefined).map((e) => ({ date: e.date, v: e.weight! }))]
+    const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : undefined)
+    const before = mean(ws.filter((w) => w.date >= addDays(cStart, -14) && w.date < cStart).map((w) => w.v))
+    const afterFrom = addDays(today, -13) > cStart ? addDays(today, -13) : cStart
+    const after = mean(ws.filter((w) => w.date >= afterFrom && w.date <= today).map((w) => w.v))
+    if (after !== undefined) {
+      const facts = [`Creatina desde el ${fmtDate(cStart, false)}.`]
+      if (before !== undefined) facts.push(`Peso medio en las 2 semanas anteriores: ${fmtNum(before)} kg; desde entonces (últimas 2 semanas): ${fmtNum(after)} kg.`)
+      else facts.push(`Peso medio reciente: ${fmtNum(after)} kg. No hay pesajes de antes del inicio para comparar.`)
+      const up = before !== undefined && after - before > 0.2
+      out.push({ id: 'creatina-peso', area: 'recuperacion', tone: 'neutral', title: 'Peso y creatina', facts,
+        estimate: up
+          ? 'Parte de la subida probablemente sea agua dentro del músculo, algo habitual las primeras semanas con creatina. Con estos datos no se puede concluir que sea grasa.'
+          : 'Si el peso sube estas semanas, ten en cuenta que puede ser agua dentro del músculo por la creatina, no grasa.',
+        suggestion: 'Para valorar tu evolución, fíjate en la cintura, las fotos y la fuerza junto con la media de peso, no en la báscula sola.',
+        why: 'La creatina aumenta el agua dentro del músculo. La cintura y el rendimiento ayudan a distinguir agua, músculo y grasa.' })
+    }
+  }
+  const openEffects = d.supplementEffects.filter((e) => !e.resolved)
+  if (openEffects.length) {
+    const names = new Map(d.supplements.map((s) => [s.id, s.name]))
+    out.push({ id: 'suplementos-efectos', area: 'recuperacion', tone: 'warn', title: 'Efectos registrados con suplementos',
+      facts: openEffects.map((e) => `${fmtDate(e.date, false)} · ${names.get(e.supplementId) ?? 'Suplemento'}: ${e.description} (${e.intensity}).`),
+      suggestion: 'Si es fuerte o persiste, consulta con un profesional sanitario. No cambies la dosis por tu cuenta ni añadas otros suplementos.',
+      why: 'La app no puede valorar la causa de un efecto; solo te ayuda a tenerlo registrado.' })
   }
 
   // ── Propuestas de rutina (requieren aprobación) ──

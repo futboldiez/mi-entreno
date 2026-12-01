@@ -1,12 +1,14 @@
-import { MEASURES, type Activity, type CheckIn, type Evaluation, type Exercise, type HabitDay, type MeasureKey, type Pain, type Photo, type Routine, type Session, type SetLog, type WeighIn } from '../db'
+import { MEASURES, type Supplement, type SupplementEffect, type SupplementLog, type Activity, type CheckIn, type Evaluation, type Exercise, type HabitDay, type MeasureKey, type Pain, type Photo, type Routine, type Session, type SetLog, type WeighIn } from '../db'
 import { addDays, addMonths, fmtDate, weekdayOf } from './dates'
 import { fmtDelta, fmtNum } from './format'
 import { MEASURE_INFO } from './measures'
 import { strengthRows, type StrengthRow } from './stats'
+import { creatineStarts } from './supplements'
 
 export interface ReportData {
   sessions: Session[]; sets: SetLog[]; activities: Activity[]; evaluations: Evaluation[]; weights: WeighIn[]
   habits: HabitDay[]; checkins: CheckIn[]; pains: Pain[]; photos: Pick<Photo, 'date' | 'kind'>[]; routines: Routine[]
+  supplements: Supplement[]; supplementLogs: SupplementLog[]; supplementEffects: SupplementEffect[]
   exMap: Map<string, Exercise>
 }
 
@@ -89,7 +91,7 @@ export function buildReport(month: string, d: ReportData, today: string) {
     cardio: { count: acts.length, minutes: cardioMin, km: cardioKm, rpe },
     strength: { compared: strength.length, improved },
     measures, evalDate: evalMonth?.date, prevEvalDate: prevEval?.date, firstEvalDate: firstEval?.date,
-    weight: weightAvg !== undefined ? { avg: weightAvg, prevAvg: weightPrevAvg, count: weightCount } : undefined,
+    weight: weightAvg !== undefined ? { avg: weightAvg, prevAvg: weightPrevAvg, count: weightCount, creatine: creatineStarts(d.supplements).filter((s) => s <= to && s >= addDays(from, -42)).at(-1) } : undefined,
     habit, checkin,
     pains: { count: pains.length, max: painMax, locations: painLocs },
     photos: photoDates.length,
@@ -116,7 +118,7 @@ export function reportText(rep: Report, exMap: Map<string, Exercise>) {
       L.push(`  · ${m.label}: ${fmtNum(m.value)} ${m.unit}${parts.length ? ` (${parts.join(', ')})` : ''}`)
     }
   }
-  if (rep.weight) L.push(`Peso medio: ${fmtNum(rep.weight.avg)} kg (${rep.weight.count} ${rep.weight.count === 1 ? 'registro' : 'registros'})${rep.weight.prevAvg !== undefined ? `, mes anterior ${fmtNum(rep.weight.prevAvg)} kg` : ''}.`)
+  if (rep.weight) L.push(`Peso medio: ${fmtNum(rep.weight.avg)} kg (${rep.weight.count} ${rep.weight.count === 1 ? 'registro' : 'registros'})${rep.weight.prevAvg !== undefined ? `, mes anterior ${fmtNum(rep.weight.prevAvg)} kg` : ''}.${rep.weight.creatine ? ` Creatina desde el ${rep.weight.creatine}: parte de un cambio de peso puede ser agua en el músculo, no grasa.` : ''}`)
   if (rep.habit) L.push(`Hábitos (${rep.habit.days} días anotados): fruta ${fmtNum(rep.habit.fruit)} piezas/día, verdura ${rep.habit.veg} días, agua ${rep.habit.water} días.`)
   if (rep.checkin) L.push(`Check-in (${rep.checkin.count}): sueño ${fmtNum(rep.checkin.sleep)}/5, energía ${fmtNum(rep.checkin.energy)}/5, recuperación ${fmtNum(rep.checkin.recovery)}/5.`)
   L.push(rep.pains.count ? `Molestias: ${rep.pains.count} registros (máx. ${rep.pains.max}/10) en ${rep.pains.locations.join(', ')}.` : 'Molestias: ninguna registrada.')
@@ -124,7 +126,7 @@ export function reportText(rep: Report, exMap: Map<string, Exercise>) {
   return L.join('\n')
 }
 
-export interface TimelineEvent { date: string; kind: 'start' | 'eval' | 'routine' | 'photos' | 'cardio' | 'pain' | 'readapt'; title: string; detail?: string; to?: string }
+export interface TimelineEvent { date: string; kind: 'start' | 'eval' | 'routine' | 'photos' | 'cardio' | 'pain' | 'readapt' | 'supplement'; title: string; detail?: string; to?: string }
 
 export function buildTimeline(d: ReportData, readaptationUntil: string | undefined, today: string): TimelineEvent[] {
   const ev: TimelineEvent[] = []
@@ -145,6 +147,10 @@ export function buildTimeline(d: ReportData, readaptationUntil: string | undefin
   const stages = new Map<number, string>()
   for (const a of [...d.activities].sort((x, y) => x.date.localeCompare(y.date))) if (a.stage && !stages.has(a.stage)) stages.set(a.stage, a.date)
   for (const [n, date] of stages) ev.push({ date, kind: 'cardio', title: `Cardio: empiezas la fase ${n}` })
+  for (const s of d.supplements) for (const p of s.periods) {
+    ev.push({ date: p.start, kind: 'supplement', title: `Empiezas: ${s.name}`, detail: `${fmtNum(s.dose)} ${s.unit}`, to: `/food/supplement/${s.id}` })
+    if (p.end) ev.push({ date: p.end, kind: 'supplement', title: `Interrumpes: ${s.name}`, detail: p.reason, to: `/food/supplement/${s.id}` })
+  }
   for (const p of d.pains.filter((x) => x.intensity >= 5)) ev.push({ date: p.date, kind: 'pain', title: `Molestia: ${p.location}`, detail: `${p.intensity}/10`, to: `/pain/${p.id}` })
   return ev.sort((a, b) => b.date.localeCompare(a.date) || a.kind.localeCompare(b.kind))
 }

@@ -11,9 +11,10 @@ import { addDays, fmtDate, startOfWeek, todayStr, weekdayName, weekdayOf } from 
 import { allergenIn, allowedRecipes, buildShopping, generatePlan, MEAL_LABEL, norm, parseIngredientLine, PORTION_GUIDE, setSlot, shoppingText, slotLabel, SLOT_CASA, SLOT_LIBRE } from '../lib/food'
 import { saveFile } from '../lib/backup'
 
-const FoodTabs = () => <SubTabs tabs={[
+export const FoodTabs = () => <SubTabs tabs={[
   { to: '/food', label: 'Menú', end: true }, { to: '/food/recipes', label: 'Recetas' },
   { to: '/food/shopping', label: 'Compra' }, { to: '/food/habits', label: 'Hábitos' },
+  { to: '/food/supplements', label: 'Suplementos' },
 ]} />
 
 const DIFF = { 1: 'Fácil', 2: 'Media', 3: 'Elaborada' } as const

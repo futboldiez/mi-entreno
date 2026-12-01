@@ -5,12 +5,13 @@ import type { ReportData } from './report'
 import type { AssistantData } from './assistant'
 
 async function loadAll() {
-  const [sessions, sets, activities, evaluations, weights, habits, checkins, pains, photos, routines] = await Promise.all([
+  const [sessions, sets, activities, evaluations, weights, habits, checkins, pains, photos, routines, supplements, supplementLogs, supplementEffects] = await Promise.all([
     db.sessions.toArray(), db.sets.toArray(), db.activities.toArray(), db.evaluations.toArray(), db.weights.toArray(),
     db.habits.toArray(), db.checkins.toArray(), db.pains.toArray(), db.photos.toArray(), db.routines.toArray(),
+    db.supplements.toArray(), db.supplementLogs.toArray(), db.supplementEffects.toArray(),
   ])
   // De las fotos solo se usan fecha y tipo.
-  return { sessions, sets, activities, evaluations, weights, habits, checkins, pains, routines, photos: photos.map((p) => ({ date: p.date, kind: p.kind })) }
+  return { sessions, sets, activities, evaluations, weights, habits, checkins, pains, routines, supplements, supplementLogs, supplementEffects, photos: photos.map((p) => ({ date: p.date, kind: p.kind })) }
 }
 
 export function useReportData(): ReportData | undefined {

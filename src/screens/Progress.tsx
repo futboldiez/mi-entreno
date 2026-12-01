@@ -7,6 +7,7 @@ import { db, MEASURES, type Evaluation, type MeasureKey } from '../db'
 import { Page, Card, Button, SectionTitle, List, Row, Empty, Sheet, Field, Input, TextArea, Banner, Chips } from '../components/ui'
 import { LineChart } from '../components/LineChart'
 import { rollingAverage, useWeightSeries } from '../lib/data'
+import { creatineStarts } from '../lib/supplements'
 import { fmtDate, todayStr } from '../lib/dates'
 import { fmtDelta, fmtNum, parseNum } from '../lib/format'
 import { MEASURE_GENERAL_TIPS, MEASURE_INFO } from '../lib/measures'
@@ -16,6 +17,7 @@ export function Progress() {
   const [params, setParams] = useSearchParams()
   const weights = useWeightSeries()
   const evals = useLiveQuery(() => db.evaluations.orderBy('date').toArray())
+  const creatine = useLiveQuery(async () => creatineStarts(await db.supplements.toArray()))
   const [measure, setMeasure] = useState<MeasureKey>('waist')
   const weighOpen = params.get('peso') === '1'
   if (!weights || !evals) return null
@@ -34,8 +36,11 @@ export function Progress() {
             <div className="mb-2 flex items-baseline justify-between">
               <div><span className="tabular text-2xl font-semibold">{fmtNum(avg.at(-1)!.value)}</span> <span className="text-muted">kg · media 7 días</span></div>
             </div>
-            <LineChart points={weights} trend={avg} unit="kg" />
+            <LineChart points={weights} trend={avg} unit="kg" markers={creatine} />
             <p className="mt-2 text-xs text-muted">La línea verde es la media móvil: el peso diario varía por agua, comida o sal; fíjate en la tendencia.</p>
+            {creatine && creatine.length > 0 && (
+              <p className="mt-1 text-xs text-muted"><span className="text-info">┊</span> Inicio de la creatina ({creatine.map((c) => fmtDate(c, false)).join(', ')}). Es frecuente que el peso suba algo las primeras semanas por agua dentro del músculo: no significa ganar grasa. Mira también cintura, fotos y fuerza.</p>
+            )}
           </>
         )}
       </Card>

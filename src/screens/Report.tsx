@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
-import { Activity, Camera, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, Flag, HeartPulse, ListChecks, Ruler, Share2 } from 'lucide-react'
+import { Activity, Pill, Camera, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, Flag, HeartPulse, ListChecks, Ruler, Share2 } from 'lucide-react'
 import { Page, Card, SectionTitle, Empty, Stat, Button, List, Row, Banner } from '../components/ui'
 import { ProgressTabs } from '../components/TrainTabs'
 import { useProfile } from '../lib/data'
@@ -76,6 +76,7 @@ export function ReportScreen() {
                 <div className="mb-2 text-sm">
                   Peso medio <b className="tabular">{fmtNum(rep.weight.avg)} kg</b>
                   <span className="text-muted"> · {rep.weight.count} {rep.weight.count === 1 ? 'registro' : 'registros'}{rep.weight.prevAvg !== undefined && <> · mes anterior {fmtNum(rep.weight.prevAvg)} kg ({fmtDelta(rep.weight.avg - rep.weight.prevAvg, 'kg')})</>}</span>
+                  {rep.weight.creatine && <span className="mt-1 block text-xs text-muted">Creatina desde el {fmtDate(rep.weight.creatine, false)}: parte de un cambio de peso puede ser agua dentro del músculo, no grasa.</span>}
                 </div>
               )}
               {rep.measures.length > 0 && (
@@ -127,7 +128,7 @@ export function ReportScreen() {
   )
 }
 
-const KIND_ICON: Record<TimelineEvent['kind'], typeof Flag> = { start: Flag, eval: Ruler, routine: ListChecks, photos: Camera, cardio: Activity, pain: HeartPulse, readapt: Flag }
+const KIND_ICON: Record<TimelineEvent['kind'], typeof Flag> = { supplement: Pill, start: Flag, eval: Ruler, routine: ListChecks, photos: Camera, cardio: Activity, pain: HeartPulse, readapt: Flag }
 
 export function TimelineScreen() {
   const nav = useNavigate()

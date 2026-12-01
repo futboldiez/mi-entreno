@@ -88,13 +88,23 @@ export function toCSV(rows: Record<string, unknown>[], columns: string[]) {
   return '﻿' + lines.join('\n')
 }
 
-export type CsvKind = 'series' | 'evaluaciones' | 'molestias' | 'actividades' | 'habitos'
+export type CsvKind = 'series' | 'evaluaciones' | 'molestias' | 'actividades' | 'habitos' | 'suplementos'
 
 export async function exportCSV(kind: CsvKind) {
   let csv = ''
   if (kind === 'actividades') {
     const rows = await db.activities.orderBy('date').toArray()
     csv = toCSV(rows as unknown as Record<string, unknown>[], ['date', 'type', 'durationMin', 'distanceKm', 'avgHr', 'rpe', 'feel', 'stage', 'notes'])
+    return saveFile(`mi-entreno-${kind}-${todayStr()}.csv`, new Blob([csv], { type: 'text/csv' }))
+  }
+  if (kind === 'suplementos') {
+    const [logs, supps] = await Promise.all([db.supplementLogs.orderBy('date').toArray(), db.supplements.toArray()])
+    const sMap = new Map(supps.map((s) => [s.id, s]))
+    const rows = logs.map((l) => {
+      const s = sMap.get(l.supplementId)
+      return { fecha: l.date, suplemento: s?.name, producto: s?.product, raciones: l.servings, dosis: s ? `${s.dose * l.servings} ${s.unit}` : '', proteina_g: s?.proteinPerServing ? s.proteinPerServing * l.servings : undefined }
+    })
+    csv = toCSV(rows, ['fecha', 'suplemento', 'producto', 'raciones', 'dosis', 'proteina_g'])
     return saveFile(`mi-entreno-${kind}-${todayStr()}.csv`, new Blob([csv], { type: 'text/csv' }))
   }
   if (kind === 'habitos') {

@@ -213,6 +213,50 @@ export interface Photo {
   createdAt: string
 }
 
+export type SupplementKind = 'creatina' | 'proteina' | 'otro'
+export interface SupplementPeriod { start: string; end?: string; reason?: string }
+
+export interface Supplement {
+  id?: number
+  name: string
+  kind: SupplementKind
+  /** Marca / producto concreto. */
+  product?: string
+  dose: number
+  unit: string
+  /** 'daily': todos los días (también los de descanso). 'asNeeded': según necesidades del día. */
+  schedule: 'daily' | 'asNeeded'
+  /** Proteína por ración (g), si aplica. */
+  proteinPerServing?: number
+  /** Composición nutricional / ingredientes, tal como vienen en la etiqueta. */
+  composition?: string
+  /** Ingredientes revisados frente a las alergias del perfil. */
+  allergensChecked?: boolean
+  periods: SupplementPeriod[]
+  /** Hora del recordatorio dentro de la app (HH:MM), opcional. */
+  reminder?: string
+  notes?: string
+  createdAt: string
+}
+
+export interface SupplementLog {
+  id?: number
+  supplementId: number
+  date: string
+  /** Número de raciones/tomas ese día. */
+  servings: number
+  time?: string
+}
+
+export interface SupplementEffect {
+  id?: number
+  supplementId: number
+  date: string
+  description: string
+  intensity: 'leve' | 'moderado' | 'fuerte'
+  resolved?: boolean
+}
+
 export interface CheckIn {
   id?: number
   weekStart: string
@@ -238,6 +282,9 @@ export class AppDB extends Dexie {
   habits!: EntityTable<HabitDay, 'date'>
   checkins!: EntityTable<CheckIn, 'id'>
   photos!: EntityTable<Photo, 'id'>
+  supplements!: EntityTable<Supplement, 'id'>
+  supplementLogs!: EntityTable<SupplementLog, 'id'>
+  supplementEffects!: EntityTable<SupplementEffect, 'id'>
 
   constructor() {
     super('mi-entreno')
@@ -262,6 +309,11 @@ export class AppDB extends Dexie {
     this.version(3).stores({
       photos: '++id, date, kind',
     })
+    this.version(4).stores({
+      supplements: '++id, kind',
+      supplementLogs: '++id, supplementId, date, [supplementId+date]',
+      supplementEffects: '++id, supplementId, date',
+    })
   }
 }
 
@@ -270,4 +322,5 @@ export const db = new AppDB()
 export const TABLES = [
   'exercises', 'routines', 'sessions', 'sets', 'evaluations', 'weights', 'pains', 'profile',
   'activities', 'recipes', 'mealPlans', 'shopping', 'habits', 'checkins', 'photos',
+  'supplements', 'supplementLogs', 'supplementEffects',
 ] as const
