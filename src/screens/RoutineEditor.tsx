@@ -2,19 +2,12 @@ import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
 import { ArrowDown, ArrowUp, Plus, Trash2, RotateCcw } from 'lucide-react'
-import { db, type Routine, type RoutineDay } from '../db'
+import { db, type RoutineDay } from '../db'
 import { Page, Card, Button, Field, Input, Select, TextArea, SectionTitle, List, Row, Banner } from '../components/ui'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { estimateMinutes, useExerciseMap } from '../lib/data'
-import { fmtDate, nowIso, weekdayName } from '../lib/dates'
-
-async function saveVersion(base: Routine, days: RoutineDay[], note: string, name = base.name) {
-  const maxVersion = (await db.routines.orderBy('version').last())?.version ?? base.version
-  await db.transaction('rw', db.routines, async () => {
-    await db.routines.where('active').equals(1).modify({ active: 0 })
-    await db.routines.add({ version: maxVersion + 1, createdAt: nowIso(), active: 1, name, note, days })
-  })
-}
+import { fmtDate, weekdayName } from '../lib/dates'
+import { saveVersion } from '../lib/routine'
 
 const NumBox = ({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) => (
   <label className="flex flex-col items-center">

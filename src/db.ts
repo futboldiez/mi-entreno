@@ -129,6 +129,10 @@ export interface Profile {
   showProtein?: boolean
   favoriteRecipes?: string[]
   shoppingPeople?: number
+  // Fase 4
+  /** Permite preparar textos para una IA externa (desactivado por defecto). */
+  aiExport?: boolean
+  dismissedProposals?: string[]
 }
 
 export type ActivityType = 'caminata' | 'carrera' | 'bici' | 'futbol' | 'otro'

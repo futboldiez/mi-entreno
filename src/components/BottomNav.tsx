@@ -6,7 +6,7 @@ const TABS = [
   { to: '/train', label: 'Entreno', icon: Dumbbell, match: ['/train', '/cardio', '/history', '/library', '/exercise', '/routine', '/rir'] },
   { to: '/food', label: 'Comida', icon: Utensils, match: ['/food'] },
   { to: '/progress', label: 'Progreso', icon: LineChart, match: ['/progress', '/evaluation', '/photos', '/report', '/timeline'] },
-  { to: '/more', label: 'Más', icon: Menu, match: ['/more', '/health', '/pain', '/checkin', '/profile', '/data', '/about'] },
+  { to: '/more', label: 'Más', icon: Menu, match: ['/more', '/assistant', '/health', '/pain', '/checkin', '/profile', '/data', '/about'] },
 ]
 
 export const NAV_HEIGHT = 64

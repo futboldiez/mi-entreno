@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck } from 'lucide-react'
+import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck, Sparkles } from 'lucide-react'
 import { HabitsCard } from '../components/HabitsCard'
 import { stageInfo } from '../lib/cardio'
 import { db } from '../db'
@@ -181,6 +181,17 @@ export default function Today() {
 
       <SectionTitle action={<button className="text-sm text-accent" onClick={() => nav('/food/habits')}>Ver resumen</button>}>Hábitos de hoy</SectionTitle>
       <Card><HabitsCard date={today} compact /></Card>
+
+      <Card onClick={() => nav('/assistant')}>
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent"><Sparkles size={18} /></span>
+          <div className="flex-1">
+            <div className="font-semibold">Asistente</div>
+            <div className="text-sm text-muted">Resumen de la semana, próximo entreno y sugerencias</div>
+          </div>
+          <ChevronRight className="text-muted" />
+        </div>
+      </Card>
 
       <SectionTitle>Accesos rápidos</SectionTitle>
       <div className="grid grid-cols-4 gap-2">

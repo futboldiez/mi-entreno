@@ -1,26 +1,13 @@
 import { useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useSearchParams } from 'react-router'
 import { Activity, Camera, ChevronLeft, ChevronRight, ClipboardList, Dumbbell, Flag, HeartPulse, ListChecks, Ruler, Share2 } from 'lucide-react'
-import { db } from '../db'
 import { Page, Card, SectionTitle, Empty, Stat, Button, List, Row, Banner } from '../components/ui'
 import { ProgressTabs } from '../components/TrainTabs'
-import { useExerciseMap, useProfile } from '../lib/data'
-import { buildReport, buildTimeline, monthLabel, monthOf, reportText, shiftMonth, type ReportData, type TimelineEvent } from '../lib/report'
+import { useProfile } from '../lib/data'
+import { useReportData } from '../lib/useData'
+import { buildReport, buildTimeline, monthLabel, monthOf, reportText, shiftMonth, type TimelineEvent } from '../lib/report'
 import { fmtDate, todayStr } from '../lib/dates'
 import { fmtDelta, fmtNum } from '../lib/format'
-
-function useReportData(): ReportData | undefined {
-  const exMap = useExerciseMap()
-  const rest = useLiveQuery(async () => {
-    const [sessions, sets, activities, evaluations, weights, habits, checkins, pains, photos, routines] = await Promise.all([
-      db.sessions.toArray(), db.sets.toArray(), db.activities.toArray(), db.evaluations.toArray(), db.weights.toArray(),
-      db.habits.toArray(), db.checkins.toArray(), db.pains.toArray(), db.photos.toArray(), db.routines.toArray(),
-    ])
-    return { sessions, sets, activities, evaluations, weights, habits, checkins, pains, routines, photos: photos.map((p) => ({ date: p.date, kind: p.kind })) }
-  })
-  return exMap && rest ? { ...rest, exMap } : undefined
-}
 
 export function ReportScreen() {
   const nav = useNavigate()

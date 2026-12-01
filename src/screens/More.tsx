@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera } from 'lucide-react'
+import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera, Sparkles } from 'lucide-react'
 import { db } from '../db'
 import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
 import { useProfile } from '../lib/data'
@@ -13,6 +13,9 @@ export function More() {
   const nav = useNavigate()
   return (
     <Page title="Más">
+      <List>
+        <Row icon={<Sparkles size={18} />} label="Asistente" sub="Resumen semanal, tendencias y sugerencias razonadas" onClick={() => nav('/assistant')} />
+      </List>
       <List>
         <Row icon={<HeartPulse size={18} />} label="Salud" sub="Molestias, sueño, energía y recuperación" onClick={() => nav('/health')} />
         <Row icon={<ClipboardCheck size={18} />} label="Check-in semanal" onClick={() => nav('/checkin')} />
@@ -28,12 +31,6 @@ export function More() {
         <Row icon={<HelpCircle size={18} />} label="RIR y doble progresión" onClick={() => nav('/rir')} />
         <Row icon={<Info size={18} />} label="Sobre la app" onClick={() => nav('/about')} />
       </List>
-      <SectionTitle>Próximamente</SectionTitle>
-      <Card>
-        <ul className="space-y-1 text-sm text-muted">
-          <li><b className="text-ink">Fase 4:</b> resúmenes para analizar con una IA, solo si tú lo decides.</li>
-        </ul>
-      </Card>
     </Page>
   )
 }
@@ -192,6 +189,7 @@ export function About() {
       <Card className="space-y-3 text-[15px] leading-relaxed">
         <p>App personal de entrenamiento y evolución. Funciona sin conexión y no tiene servidor: todo se guarda en este dispositivo.</p>
         <p>No diagnostica lesiones, no estima porcentajes de grasa y no puntúa el aspecto físico. Las sugerencias son orientativas y se basan solo en lo que registras.</p>
+        <p>El asistente analiza tus datos con reglas dentro del propio móvil: no usa servicios externos ni APIs de pago. Si activas el texto para una IA externa, eres tú quien decide qué datos incluir y dónde pegarlo; nunca incluye fotos.</p>
         <p>Si una molestia es intensa, empeora o persiste, consulta con un profesional sanitario.</p>
       </Card>
     </Page>

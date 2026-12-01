@@ -36,6 +36,7 @@ En el repositorio: *Settings → Pages → Source: GitHub Actions*.
 - `src/lib/pain.ts`: avisos de valoración profesional (dolor ≥ 7, empeora o persiste más de 2 semanas).
 - `src/recipes.ts`: recetario. `src/lib/food.ts`: exclusión de alérgenos, generador de menú y lista de la compra.
 - `src/lib/cardio.ts`: fases del plan de cardio y señales para avanzar.
+- `src/lib/assistant.ts`: reglas del asistente local (hechos / estimación / sugerencia / por qué). `src/lib/aiExport.ts`: texto opcional para IA externa. `src/lib/learn.ts`: explicaciones.
 - `src/lib/photos.ts`: compresión local de fotos (sin metadatos). `src/lib/stats.ts` y `src/lib/report.ts`: gráficas, informe mensual y cronología.
 - `src/screens/`: pantallas (Hoy, Entreno, Cardio, Comida, Progreso, Salud, Más).
 
@@ -44,4 +45,4 @@ En el repositorio: *Settings → Pages → Source: GitHub Actions*.
 1. ✅ MVP: rutina, registro de series con temporizador, historial, progresión, peso, evaluaciones, molestias y copias.
 2. ✅ Cardio progresivo por fases (avanza según tolerancia, no por fecha), registro de actividades, menú semanal generado, recetas sin lentejas, lista de la compra, hábitos y check-in semanal.
 3. ✅ Fotos privadas (solo en el dispositivo, sin análisis) con comparador deslizante, gráficas de fuerza, volumen por grupo y constancia, informe mensual y cronología.
-4. Resúmenes para analizar con una IA (opcional, con consentimiento).
+4. ✅ Asistente local (sin conexión ni API de pago): resumen semanal, tendencias, estancamientos con posibles causas, sugerencias de carga, recuperación, cardio, recetas y propuestas de rutina que solo se aplican si las apruebas (nueva versión). Opcional y desactivado por defecto: texto para pegar en una IA externa, eligiendo qué datos incluir y con consentimiento explícito; nunca incluye fotos ni nombre.

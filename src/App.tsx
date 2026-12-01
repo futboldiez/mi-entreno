@@ -17,6 +17,7 @@ import CheckInScreen from './screens/CheckIn'
 import { PhotosHome, PhotoSession, PhotoCompare } from './screens/Photos'
 import { StrengthScreen } from './screens/Strength'
 import { ReportScreen, TimelineScreen } from './screens/Report'
+import { AssistantHome, LearnScreen, ExportScreen } from './screens/Assistant'
 
 function Shell() {
   const { pathname } = useLocation()
@@ -51,6 +52,9 @@ function Shell() {
         <Route path="/food/shopping" element={<ShoppingScreen />} />
         <Route path="/food/habits" element={<HabitsScreen />} />
         <Route path="/checkin" element={<CheckInScreen />} />
+        <Route path="/assistant" element={<AssistantHome />} />
+        <Route path="/assistant/learn" element={<LearnScreen />} />
+        <Route path="/assistant/export" element={<ExportScreen />} />
         <Route path="/more" element={<More />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/data" element={<DataScreen />} />
