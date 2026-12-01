@@ -3,10 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { db } from '../db'
-import { Page, Card, SectionTitle, Empty, List } from '../components/ui'
+import { Page, Card, SectionTitle, Empty, List, Chips } from '../components/ui'
 import { ProgressTabs } from '../components/TrainTabs'
 import { useActiveRoutine, useExerciseMap, useProfile, isReadaptation } from '../lib/data'
-import { MUSCLE_GROUPS, plannedVolume, sessionsPerWeek, strengthRows, volumeOf } from '../lib/stats'
+import { MUSCLE_GROUPS, plannedVolume, sessionsPerWeek, strengthRows, volumeOf, type StrengthMetric } from '../lib/stats'
 import { addDays, fmtDate, startOfWeek, todayStr } from '../lib/dates'
 import { fmtDelta, fmtNum } from '../lib/format'
 import type { Point } from '../components/LineChart'
@@ -55,6 +55,7 @@ export function StrengthScreen() {
   const sessions = useLiveQuery(() => db.sessions.toArray())
   const sets = useLiveQuery(() => db.sets.toArray())
   const [week, setWeek] = useState(startOfWeek(todayStr()))
+  const [metric, setMetric] = useState<StrengthMetric>('top')
   if (!exMap || !sessions || !sets || !profile) return null
 
   const today = todayStr()
@@ -70,7 +71,7 @@ export function StrengthScreen() {
   const groups = MUSCLE_GROUPS.filter((g) => (planned[g.key] ?? 0) > 0 || (done[g.key] ?? 0) > 0)
   const maxV = Math.max(1, ...groups.map((g) => Math.max(planned[g.key] ?? 0, done[g.key] ?? 0)))
 
-  const rows = strengthRows(sessions, sets, exMap)
+  const rows = strengthRows(sessions, sets, exMap, undefined, undefined, metric)
 
   return (
     <Page title="Fuerza y constancia">
@@ -114,6 +115,16 @@ export function StrengthScreen() {
       </Card>
 
       <SectionTitle>Fuerza por ejercicio</SectionTitle>
+      {rows.length > 0 && (
+        <>
+          <Chips size="sm" value={metric} onChange={setMetric} options={[{ value: 'top', label: 'Peso máximo' }, { value: 'e1rm', label: '1RM estimado' }]} />
+          <p className="px-1 text-xs leading-snug text-muted">
+            {metric === 'top'
+              ? 'Dato registrado: el mayor peso de cada sesión. No refleja si hiciste más repeticiones con el mismo peso.'
+              : 'Estimación (fórmula de Epley) que combina peso y repeticiones, así que también sube si añades repeticiones. No es un dato medido; en ejercicios sin carga o asistidos se muestra el dato registrado.'}
+          </p>
+        </>
+      )}
       {rows.length === 0 ? <Empty>Aquí verás cómo evoluciona cada ejercicio desde la primera sesión.</Empty> : (
         <List>
           {rows.map((r) => {
@@ -124,7 +135,7 @@ export function StrengthScreen() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{ex?.name ?? r.exerciseId}</span>
                   <span className="tabular block truncate text-sm text-muted">
-                    {fmtNum(r.first)} → {fmtNum(r.last)} {unit}{ex?.assisted && r.unit === 'kg' ? ' asist.' : ''} · {r.points.length} {r.points.length === 1 ? 'sesión' : 'sesiones'}
+                    {r.estimated && '≈ '}{fmtNum(r.first)} → {fmtNum(r.last)} {unit}{ex?.assisted && r.unit === 'kg' ? ' asist.' : ''} · {r.points.length} {r.points.length === 1 ? 'sesión' : 'sesiones'}
                   </span>
                 </span>
                 <Sparkline points={r.points} invert={!!ex?.assisted && r.unit === 'kg'} />

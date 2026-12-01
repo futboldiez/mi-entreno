@@ -1,9 +1,10 @@
 import { MEASURES, type Supplement, type SupplementEffect, type SupplementLog, type Activity, type CheckIn, type Evaluation, type Exercise, type HabitDay, type MeasureKey, type Pain, type Photo, type Routine, type Session, type SetLog, type WeighIn } from '../db'
-import { addDays, addMonths, fmtDate, weekdayOf } from './dates'
+import { addDays, addMonths, fmtDate, localDate } from './dates'
 import { fmtDelta, fmtNum } from './format'
 import { MEASURE_INFO } from './measures'
 import { strengthRows, type StrengthRow } from './stats'
 import { creatineStarts } from './supplements'
+import { plannedBetween } from './routine'
 
 export interface ReportData {
   sessions: Session[]; sets: SetLog[]; activities: Activity[]; evaluations: Evaluation[]; weights: WeighIn[]
@@ -28,11 +29,8 @@ export function buildReport(month: string, d: ReportData, today: string) {
   const to = monthEnd < today ? monthEnd : today
   const r = (x: { date: string }) => inRange(x.date, from, to)
 
-  // Asistencia: días de la rutina activa en el mes (hasta hoy).
-  const routine = d.routines.find((x) => x.active === 1)
-  const plannedDays = new Set(routine?.days.map((x) => x.weekday) ?? [])
-  let planned = 0
-  for (let day = from; day <= to; day = addDays(day, 1)) if (plannedDays.has(weekdayOf(day))) planned++
+  // Asistencia: días previstos por la rutina vigente cada día (no cuenta los anteriores a empezar a usar la app).
+  const planned = plannedBetween(d.routines, from, to)
 
   const sessions = d.sessions.filter((s) => s.status === 'done' && r(s))
   const ids = new Set(sessions.map((s) => s.id))
@@ -139,7 +137,7 @@ export function buildTimeline(d: ReportData, readaptationUntil: string | undefin
     ev.push({ date: e.date, kind: 'eval', title: 'Evaluación', detail: `${n} medidas`, to: `/evaluation/${e.id}` })
   }
   for (const r of d.routines) {
-    ev.push({ date: r.createdAt.slice(0, 10), kind: 'routine', title: r.version === 1 ? 'Rutina inicial' : `Rutina v${r.version}`, detail: r.note || undefined, to: '/routine' })
+    ev.push({ date: localDate(r.createdAt), kind: 'routine', title: r.version === 1 ? 'Rutina inicial' : `Rutina v${r.version}`, detail: r.note || undefined, to: '/routine' })
   }
   const byDate = new Map<string, number>()
   for (const p of d.photos) byDate.set(p.date, (byDate.get(p.date) ?? 0) + 1)

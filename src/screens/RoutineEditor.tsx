@@ -6,7 +6,7 @@ import { db, type RoutineDay } from '../db'
 import { Page, Card, Button, Field, Input, Select, TextArea, SectionTitle, List, Row, Banner } from '../components/ui'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { estimateMinutes, useExerciseMap } from '../lib/data'
-import { fmtDate, weekdayName } from '../lib/dates'
+import { fmtDate, localDate, weekdayName } from '../lib/dates'
 import { saveVersion } from '../lib/routine'
 
 const NumBox = ({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) => (
@@ -38,7 +38,7 @@ export default function RoutineEditor() {
   const upd = (d: number, fn: (day: RoutineDay) => RoutineDay) => setDays(days.map((x, i) => (i === d ? fn(structuredClone(x)) : x)))
 
   return (
-    <Page title="Editar rutina" back subtitle={`Versión actual: v${active.version} · ${fmtDate(active.createdAt.slice(0, 10))}`}>
+    <Page title="Editar rutina" back subtitle={`Versión actual: v${active.version} · ${fmtDate(localDate(active.createdAt))}`}>
       <Banner>Cada cambio guardado crea una versión nueva y conserva las anteriores. Cambia la rutina por rendimiento, dolor, recuperación, equipo o preferencia, no cada semana.</Banner>
       <Field label="Nombre"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
 
@@ -101,7 +101,7 @@ export default function RoutineEditor() {
       <SectionTitle>Historial de versiones</SectionTitle>
       <List>
         {versions.map((v) => (
-          <Row key={v.id} label={`v${v.version}${v.active ? ' · actual' : ''}`} sub={`${fmtDate(v.createdAt.slice(0, 10))} · ${v.note}`}
+          <Row key={v.id} label={`v${v.version}${v.active ? ' · actual' : ''}`} sub={`${fmtDate(localDate(v.createdAt))} · ${v.note}`}
             value={!v.active ? <button className="flex items-center gap-1 text-sm text-accent" onClick={async () => {
               if (!confirm(`¿Volver a la v${v.version}? Se guardará como una versión nueva.`)) return
               await saveVersion(active, v.days, `Restaurada la v${v.version}`, v.name)

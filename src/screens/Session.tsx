@@ -130,6 +130,11 @@ export default function SessionScreen() {
         suggestedIds={picker?.mode === 'swap' ? (exMap.get(session.items[picker.idx]?.originalId ?? session.items[picker.idx]?.exerciseId)?.alternatives ?? []) : []}
         onPick={async (newId) => {
           if (!picker) return
+          if (session.items.some((it, i) => it.exerciseId === newId && !(picker.mode === 'swap' && i === picker.idx))) {
+            alert('Ese ejercicio ya está en la sesión: añade las series ahí.')
+            setOpen(session.items.findIndex((it) => it.exerciseId === newId))
+            return
+          }
           if (picker.mode === 'add') {
             await updateItems([...session.items, { exerciseId: newId, sets: 3, repMin: 8, repMax: 12 }])
             setOpen(session.items.length)
@@ -185,6 +190,12 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
 
   const save = async () => {
     if (reps === undefined || reps <= 0) return
+    // Evita que un error de tecleo (100 en vez de 10) ensucie estadísticas y sugerencias.
+    const ref = [...done, ...(info.last?.sets ?? [])].map((s) => s.weight).filter((w): w is number => w !== undefined)
+    const refMax = ref.length ? Math.max(...ref) : undefined
+    const odd = (!ex.bodyweight && weight !== undefined && refMax !== undefined && refMax > 0 && (weight > refMax * 1.5 + 5 || weight < refMax * 0.4))
+      || reps > (ex.unit === 'seconds' ? 600 : 50)
+    if (odd && !confirm(`¿Es correcto? ${!ex.bodyweight && weight !== undefined ? `${String(weight).replace('.', ',')} kg × ` : ''}${reps}${refMax !== undefined && !ex.bodyweight ? ` (la referencia era ${String(refMax).replace('.', ',')} kg)` : ''}`)) return
     await db.sets.add({
       sessionId, exerciseId: ex.id, setIndex: nextIdx,
       weight: ex.bodyweight ? undefined : weight, reps, rir,

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Supplement, type SupplementLog } from '../db'
-import { addDays, nowIso } from './dates'
+import { addDays, localTime } from './dates'
 import { norm } from './food'
 
 export const KIND_LABEL: Record<Supplement['kind'], string> = { creatina: 'Creatina', proteina: 'Proteína', otro: 'Otro' }
@@ -57,7 +57,7 @@ export function proteinFromShakes(supps: Supplement[], logs: SupplementLog[], da
 export async function setServings(supplementId: number, date: string, servings: number) {
   const cur = await db.supplementLogs.where('[supplementId+date]').equals([supplementId, date]).first()
   if (servings <= 0) { if (cur) await db.supplementLogs.delete(cur.id!); return }
-  const time = nowIso().slice(11, 16)
+  const time = localTime()
   if (cur) await db.supplementLogs.update(cur.id!, { servings })
   else await db.supplementLogs.add({ supplementId, date, servings, time })
 }

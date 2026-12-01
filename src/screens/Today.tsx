@@ -7,7 +7,7 @@ import { stageInfo } from '../lib/cardio'
 import { db } from '../db'
 import { WEEK_EXTRAS } from '../seed'
 import { Page, Card, Button, Banner, SectionTitle, Stat } from '../components/ui'
-import { addDays, daysBetween, fmtDate, fmtDuration, startOfWeek, todayStr, weekdayName, weekdayOf, weekdayShort } from '../lib/dates'
+import { addDays, localDate, daysBetween, fmtDate, fmtDuration, startOfWeek, todayStr, weekdayName, weekdayOf, weekdayShort } from '../lib/dates'
 import { fmtNum } from '../lib/format'
 import { estimateMinutes, isReadaptation, nextEvaluationDate, rollingAverage, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile, useWeightSeries } from '../lib/data'
 import { professionalAdvice } from '../lib/pain'
@@ -47,7 +47,7 @@ export default function Today() {
   const nextEval = nextEvaluationDate(profile.firstEvaluation, lastEval?.date)
   const evalIn = daysBetween(today, nextEval)
   const advice = pains ? professionalAdvice(pains) : []
-  const backupDays = profile.lastBackupAt ? daysBetween(profile.lastBackupAt.slice(0, 10), today) : undefined
+  const backupDays = profile.lastBackupAt ? daysBetween(localDate(profile.lastBackupAt), today) : undefined
   const needsBackup = (counts ?? 0) > 0 && (backupDays === undefined || backupDays >= 7)
 
   const begin = async () => {

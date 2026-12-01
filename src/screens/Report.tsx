@@ -20,6 +20,8 @@ export function ReportScreen() {
   if (!data) return null
 
   const rep = buildReport(month, data, today)
+  const prev = buildReport(shiftMonth(month, -1), data, today)
+  const prevAny = prev.gym.sessions > 0 || prev.cardio.count > 0
   const go = (n: number) => setParams({ mes: shiftMonth(month, n) }, { replace: true })
   const empty = !rep.gym.sessions && !rep.cardio.count && !rep.measures.length && !rep.weight && !rep.habit && !rep.checkin && !rep.pains.count && !rep.photos
 
@@ -54,6 +56,12 @@ export function ReportScreen() {
               <Stat label="Series" value={rep.gym.sets} />
               <Stat label="Cardio" value={`${Math.round(rep.cardio.minutes)} min`} sub={`${rep.cardio.count} sesiones${rep.cardio.km ? ` · ${fmtNum(rep.cardio.km)} km` : ''}`} />
             </div>
+            {prevAny && (
+              <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
+                Mes anterior: {prev.gym.sessions} entrenos{prev.gym.planned ? ` de ${prev.gym.planned}` : ''} · {prev.gym.sets} series · {Math.round(prev.cardio.minutes)} min de cardio
+                {rep.partial && ' (este mes aún no ha terminado)'}
+              </p>
+            )}
           </Card>
 
           {rep.strength.compared > 0 && (

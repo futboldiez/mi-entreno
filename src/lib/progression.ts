@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import { db, type Exercise, type PlanItem, type SetLog, type Pain } from '../db'
-import { addDays, todayStr } from './dates'
+import { addDays, localDate, todayStr } from './dates'
 
 export interface LastResult { date: string; sessionId: number; sets: SetLog[] }
 
@@ -14,7 +14,7 @@ export async function lastResult(exerciseId: string, excludeSessionId?: number):
   if (!first) return undefined
   const session = await db.sessions.get(first.sessionId)
   const sets = all.filter((s) => s.sessionId === first.sessionId).sort((a, b) => a.setIndex - b.setIndex)
-  return { date: session?.date ?? first.completedAt.slice(0, 10), sessionId: first.sessionId, sets }
+  return { date: session?.date ?? localDate(first.completedAt), sessionId: first.sessionId, sets }
 }
 
 /** Molestia reciente que impide recomendar subir carga en este ejercicio. */
@@ -42,7 +42,9 @@ export function suggest(opts: {
     return { kind: 'pain', text: `Molestia reciente (${pain.location}, ${pain.intensity}/10): no subas carga. Mantén o reduce, y sustituye el ejercicio si la reproduce.` }
   }
   if (!last) {
-    return { kind: 'first', text: 'Primera vez: elige una carga con la que te sobren 3–4 repeticiones y prioriza la técnica.' }
+    return { kind: 'first', text: ex.bodyweight
+      ? 'Primera vez: céntrate en la técnica y termina cada serie con 3–4 repeticiones de margen.'
+      : 'Primera vez: elige una carga con la que te sobren 3–4 repeticiones y prioriza la técnica.' }
   }
   if (readaptation) {
     return { kind: 'readapt', text: 'Readaptación: carga moderada, 3–4 repeticiones en reserva, sin llegar al fallo.' }

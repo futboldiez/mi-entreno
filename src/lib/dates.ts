@@ -7,6 +7,11 @@ export function toDateStr(d: Date) {
 }
 export const todayStr = () => toDateStr(new Date())
 
+/** Fecha local (YYYY-MM-DD) de una marca ISO guardada en UTC. Cortar el texto daría el día UTC. */
+export const localDate = (iso: string) => toDateStr(new Date(iso))
+/** Hora local HH:MM. */
+export const localTime = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+
 export function parseDate(s: string) {
   const [y, m, d] = s.slice(0, 10).split('-').map(Number)
   return new Date(y, m - 1, d)

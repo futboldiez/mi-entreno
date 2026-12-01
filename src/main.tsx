@@ -4,9 +4,20 @@ import { registerSW } from 'virtual:pwa-register'
 import './index.css'
 import App from './App'
 import { ensureSeed } from './seed'
+import { closeStaleSessions } from './lib/data'
 import { RestTimerProvider } from './components/RestTimer'
 
-registerSW({ immediate: true })
+// Las actualizaciones se aplican solas, pero nunca en mitad de un entreno (recargar la página cortaría el registro).
+let updatePending = false
+const inSession = () => location.hash.startsWith('#/session/')
+const updateSW = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    if (inSession()) updatePending = true
+    else updateSW(true)
+  },
+})
+addEventListener('hashchange', () => { if (updatePending && !inSession()) updateSW(true) })
 
 // Sigue el tema del sistema si el usuario eligió "Automático".
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
@@ -14,6 +25,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
 })
 
 ensureSeed()
+  .then(() => closeStaleSessions())
   .catch((e) => console.error('Error preparando la base de datos', e))
   .finally(() => {
     createRoot(document.getElementById('root')!).render(

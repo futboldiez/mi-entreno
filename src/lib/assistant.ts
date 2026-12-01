@@ -10,6 +10,7 @@ import { topValue } from './stats'
 import type { ReportData } from './report'
 import type { LearnKey } from './learn'
 import { creatineStarts } from './supplements'
+import { plannedBetween } from './routine'
 
 /**
  * Asistente local: reglas transparentes sobre los datos registrados.
@@ -145,10 +146,7 @@ export function weekSummary(d: AssistantData, weekStart: string, today: string):
   const weekEnd = addDays(weekStart, 6)
   const to = weekEnd < today ? weekEnd : today
   const inW = (x: string) => x >= weekStart && x <= to
-  const routine = d.routines.find((r) => r.active === 1)
-  const plannedDays = new Set(routine?.days.map((x) => x.weekday) ?? [])
-  let planned = 0
-  for (let x = weekStart; x <= to; x = addDays(x, 1)) if (plannedDays.has(weekdayOf(x))) planned++
+  const planned = plannedBetween(d.routines, weekStart, to)
   const sessions = d.sessions.filter((s) => s.status === 'done' && inW(s.date))
   const ids = new Set(sessions.map((s) => s.id))
   const diffs = sessions.map((s) => s.difficulty).filter((x): x is number => x !== undefined)
@@ -190,9 +188,7 @@ export function analyze(d: AssistantData, today: string): Insight[] {
 
   // ── Constancia (últimas 4 semanas completas o en curso) ──
   const from4 = addDays(startOfWeek(today), -21)
-  const plannedDays = new Set(routine?.days.map((x) => x.weekday) ?? [])
-  let planned4 = 0
-  for (let x = from4; x <= today; x = addDays(x, 1)) if (plannedDays.has(weekdayOf(x))) planned4++
+  const planned4 = plannedBetween(d.routines, from4, today)
   const done4 = d.sessions.filter((s) => s.status === 'done' && s.date >= from4 && s.date <= today).length
   const firstSession = d.sessions.filter((s) => s.status === 'done').map((s) => s.date).sort()[0]
   if (firstSession && planned4 >= 3) {

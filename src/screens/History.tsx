@@ -1,11 +1,12 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams, Navigate } from 'react-router'
-import { Trash2 } from 'lucide-react'
-import { db } from '../db'
-import { Page, List, Row, Empty, Card, Stat, Button, SectionTitle } from '../components/ui'
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
+import { db, type Exercise, type SetLog } from '../db'
+import { Page, List, Row, Empty, Card, Stat, Button, SectionTitle, Sheet, Stepper, Chips } from '../components/ui'
 import { fmtDate, fmtDuration } from '../lib/dates'
 import { deleteSession, useExerciseMap } from '../lib/data'
-import { fmtSet } from '../lib/sets'
+import { fmtSet, repsLabel, weightLabel } from '../lib/sets'
 import { TREND_LABEL } from '../lib/pain'
 
 export function HistoryList() {
@@ -40,6 +41,7 @@ export function SessionDetail() {
   const sets = useLiveQuery(() => db.sets.where('sessionId').equals(id).sortBy('completedAt'), [id])
   const pains = useLiveQuery(() => db.pains.where('sessionId').equals(id).toArray(), [id])
   const exMap = useExerciseMap()
+  const [editing, setEditing] = useState<SetLog | null>(null)
   if (session === undefined || !sets || !exMap || !pains) return null
   if (session === null) return <Navigate to="/history" replace />
   if (session.status === 'active') return <Navigate to={`/session/${id}`} replace />
@@ -67,16 +69,19 @@ export function SessionDetail() {
         if (list.length === 0) return null
         const item = session.items.find((i) => i.exerciseId === exId)
         return (
-          <Card key={exId} onClick={() => nav(`/exercise/${exId}`)}>
-            <div className="font-semibold">{ex?.name ?? exId}</div>
+          <Card key={exId}>
+            <button className="flex w-full items-center gap-2 text-left font-semibold" onClick={() => nav(`/exercise/${exId}`)}>
+              <span className="flex-1">{ex?.name ?? exId}</span><ChevronRight size={18} className="text-muted" />
+            </button>
             {item?.originalId && <div className="text-xs text-muted">Sustituye a {exMap.get(item.originalId)?.name}</div>}
             <div className="mt-2 space-y-1">
               {list.map((s) => (
-                <div key={s.id} className="tabular flex gap-3 text-sm">
+                <button key={s.id} className="tabular flex w-full items-center gap-3 rounded-lg py-0.5 text-left text-sm active:bg-surface-2" onClick={() => setEditing(s)}>
                   <span className="w-4 text-muted">{s.setIndex + 1}</span>
                   <span className="flex-1">{fmtSet(ex, s)}</span>
                   {s.rir !== undefined && <span className="text-muted">RIR {s.rir === 4 ? '4+' : s.rir}</span>}
-                </div>
+                  <Pencil size={13} className="text-muted/60" />
+                </button>
               ))}
             </div>
           </Card>
@@ -92,11 +97,43 @@ export function SessionDetail() {
         </>
       )}
 
+      <p className="px-1 text-xs text-muted">Toca una serie para corregirla si te equivocaste al apuntarla: las estadísticas y sugerencias usan estos datos.</p>
+      {editing && <EditSetSheet set={editing} ex={exMap.get(editing.exerciseId)} siblings={sets.filter((x) => x.exerciseId === editing.exerciseId)} onClose={() => setEditing(null)} />}
+
       <Button variant="danger" full onClick={async () => {
         if (!confirm('¿Borrar este entreno y todas sus series? No se puede deshacer.')) return
         await deleteSession(id)
         nav('/history', { replace: true })
       }}><Trash2 size={18} /> Borrar entreno</Button>
     </Page>
+  )
+}
+
+function EditSetSheet({ set, ex, siblings, onClose }: { set: SetLog; ex?: Exercise; siblings: SetLog[]; onClose: () => void }) {
+  const [weight, setWeight] = useState(set.weight)
+  const [reps, setReps] = useState<number | undefined>(set.reps)
+  const [rir, setRir] = useState(set.rir)
+  const save = async () => {
+    if (!reps) return
+    await db.sets.update(set.id!, { weight: ex?.bodyweight ? undefined : weight, reps, rir })
+    onClose()
+  }
+  const remove = async () => {
+    if (!confirm('¿Borrar esta serie?')) return
+    await db.sets.delete(set.id!)
+    const rest = siblings.filter((x) => x.id !== set.id).sort((a, b) => a.setIndex - b.setIndex)
+    await Promise.all(rest.map((x, i) => db.sets.update(x.id!, { setIndex: i })))
+    onClose()
+  }
+  return (
+    <Sheet open onClose={onClose} title={`Serie ${set.setIndex + 1} · ${ex?.name ?? ''}`}>
+      <div className="flex gap-2">
+        {!ex?.bodyweight && ex && <Stepper label={weightLabel(ex)} value={weight} decimals={2} step={ex.kind === 'compound' ? 2.5 : 1} onChange={setWeight} />}
+        {ex && <Stepper label={repsLabel(ex)} value={reps} onChange={setReps} />}
+      </div>
+      <Chips value={rir} onChange={setRir} options={[0, 1, 2, 3, 4].map((v) => ({ value: v, label: v === 4 ? 'RIR 4+' : `RIR ${v}` }))} size="sm" />
+      <Button full size="lg" disabled={!reps} onClick={save}>Guardar corrección</Button>
+      <Button full variant="danger" onClick={remove}><Trash2 size={18} /> Borrar serie</Button>
+    </Sheet>
   )
 }

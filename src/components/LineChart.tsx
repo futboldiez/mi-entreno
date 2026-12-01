@@ -25,6 +25,10 @@ export function LineChart({ points, unit = '', height = 150, trend, markers }: {
       {[0.25, 0.5, 0.75].map((f) => (
         <line key={f} x1={padL} x2={W - padR} y1={padT + f * (H - padT - padB)} y2={padT + f * (H - padT - padB)} stroke="var(--line)" strokeWidth="1" />
       ))}
+      {/* Escala: valores de las líneas guía superior e inferior. */}
+      {[0.25, 0.75].map((f) => (
+        <text key={f} x={padL} y={padT + f * (H - padT - padB) - 3} fontSize="9" fill="var(--muted)" opacity="0.8">{fmtNum(v1 - f * (v1 - v0))}</text>
+      ))}
       {(markers ?? []).filter((m) => t1 > t0 && new Date(m).getTime() >= t0 && new Date(m).getTime() <= t1).map((m) => (
         <line key={m} x1={x(m)} x2={x(m)} y1={padT - 4} y2={H - padB} stroke="var(--info)" strokeWidth="1.5" strokeDasharray="3 3" />
       ))}

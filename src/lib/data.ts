@@ -43,6 +43,27 @@ export async function startSession(routine: Routine | undefined, day: RoutineDay
   return (await db.sessions.add(s)) as number
 }
 
+/**
+ * Entrenos que se quedaron "en curso" porque no se pulsó Terminar.
+ * Si llevan más de 6 h sin actividad se cierran solos (con las series que tengan)
+ * para que el siguiente entreno no se mezcle con el anterior. Sin series, se descartan.
+ */
+export async function closeStaleSessions(now = Date.now()) {
+  const active = await db.sessions.where('status').equals('active').toArray()
+  let closed = 0
+  for (const s of active) {
+    const sets = await db.sets.where('sessionId').equals(s.id!).toArray()
+    const last = Math.max(new Date(s.startedAt).getTime(), ...sets.map((x) => new Date(x.completedAt).getTime()))
+    if (now - last < 6 * 3600_000) continue
+    if (sets.length === 0) await deleteSession(s.id!)
+    else {
+      await db.sessions.update(s.id!, { status: 'done', endedAt: new Date(last + 60_000).toISOString(), notes: [s.notes, 'Cerrado automáticamente: no se pulsó Terminar.'].filter(Boolean).join(' · ') })
+      closed++
+    }
+  }
+  return closed
+}
+
 export async function deleteSession(id: number) {
   await db.transaction('rw', db.sessions, db.sets, async () => {
     await db.sets.where('sessionId').equals(id).delete()

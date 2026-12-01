@@ -53,6 +53,18 @@ export function topValue(ex: Exercise | undefined, sets: SetLog[]): number | und
   return Math.max(...sets.map((s) => s.reps))
 }
 
+/** 1RM estimado (fórmula de Epley). Solo con 1–12 repeticiones; es una estimación, no un dato medido. */
+export const e1rm = (weight: number, reps: number) => (reps >= 1 && reps <= 12 ? weight * (1 + reps / 30) : undefined)
+
+/** Mejor 1RM estimado de una sesión (no aplica a ejercicios sin carga o asistidos). */
+export function topE1rm(ex: Exercise | undefined, sets: SetLog[]) {
+  if (!ex || ex.bodyweight || ex.assisted) return undefined
+  const vs = sets.map((s) => (s.weight !== undefined ? e1rm(s.weight, s.reps) : undefined)).filter((v): v is number => v !== undefined)
+  return vs.length ? Math.max(...vs) : undefined
+}
+
+export type StrengthMetric = 'top' | 'e1rm'
+
 export interface StrengthRow {
   exerciseId: string
   points: { date: string; value: number }[]
@@ -62,9 +74,11 @@ export interface StrengthRow {
   improvement: number
   unit: 'kg' | 'reps' | 's'
   lastDate: string
+  /** El valor es una estimación (1RM). */
+  estimated: boolean
 }
 
-export function strengthRows(sessions: Session[], sets: SetLog[], exMap: Map<string, Exercise>, from?: string, to?: string): StrengthRow[] {
+export function strengthRows(sessions: Session[], sets: SetLog[], exMap: Map<string, Exercise>, from?: string, to?: string, metric: StrengthMetric = 'top'): StrengthRow[] {
   const sMap = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id!, s]))
   const by = new Map<string, Map<number, SetLog[]>>()
   for (const st of sets) {
@@ -77,7 +91,8 @@ export function strengthRows(sessions: Session[], sets: SetLog[], exMap: Map<str
   const rows: StrengthRow[] = []
   for (const [exId, m] of by) {
     const ex = exMap.get(exId)
-    const points = [...m].map(([sid, ss]) => ({ date: sMap.get(sid)!.date, value: topValue(ex, ss)! }))
+    const useE = metric === 'e1rm' && [...m.values()].some((ss) => topE1rm(ex, ss) !== undefined)
+    const points = [...m].map(([sid, ss]) => ({ date: sMap.get(sid)!.date, value: (useE ? topE1rm(ex, ss) : topValue(ex, ss))! }))
       .filter((p) => p.value !== undefined).sort((a, b) => a.date.localeCompare(b.date))
     if (!points.length) continue
     const first = points[0].value, last = points.at(-1)!.value
@@ -87,6 +102,7 @@ export function strengthRows(sessions: Session[], sets: SetLog[], exMap: Map<str
       improvement: ex?.assisted && usesWeight ? first - last : last - first,
       unit: usesWeight ? 'kg' : ex?.unit === 'seconds' ? 's' : 'reps',
       lastDate: points.at(-1)!.date,
+      estimated: useE,
     })
   }
   return rows.sort((a, b) => b.lastDate.localeCompare(a.lastDate))

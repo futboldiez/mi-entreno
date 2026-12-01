@@ -6,7 +6,7 @@ import { ProgressTabs } from '../components/TrainTabs'
 import { db, MEASURES, type Evaluation, type MeasureKey } from '../db'
 import { Page, Card, Button, SectionTitle, List, Row, Empty, Sheet, Field, Input, TextArea, Banner, Chips } from '../components/ui'
 import { LineChart } from '../components/LineChart'
-import { rollingAverage, useWeightSeries } from '../lib/data'
+import { rollingAverage, useProfile, useWeightSeries } from '../lib/data'
 import { creatineStarts } from '../lib/supplements'
 import { fmtDate, todayStr } from '../lib/dates'
 import { fmtDelta, fmtNum, parseNum } from '../lib/format'
@@ -16,6 +16,7 @@ export function Progress() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const weights = useWeightSeries()
+  const profile = useProfile()
   const evals = useLiveQuery(() => db.evaluations.orderBy('date').toArray())
   const creatine = useLiveQuery(async () => creatineStarts(await db.supplements.toArray()))
   const [measure, setMeasure] = useState<MeasureKey>('waist')
@@ -59,7 +60,7 @@ export function Progress() {
       </Card>
 
       <SectionTitle>Evaluaciones</SectionTitle>
-      {evals.length === 0 ? <Empty>Aún no hay evaluaciones. La primera está prevista para el 2 de diciembre.</Empty> : (
+      {evals.length === 0 ? <Empty>Aún no hay evaluaciones.{profile?.firstEvaluation ? ` La primera está prevista para el ${fmtDate(profile.firstEvaluation, false)}.` : ''}</Empty> : (
         <List>
           {[...evals].reverse().map((e, i, arr) => {
             const n = MEASURES.filter((k) => e[k] !== undefined).length

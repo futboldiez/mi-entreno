@@ -6,7 +6,7 @@ import { db } from '../db'
 import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
 import { useProfile } from '../lib/data'
 import { backupNow, exportCSV, importAll, wipeAll } from '../lib/backup'
-import { daysBetween, fmtDate, todayStr } from '../lib/dates'
+import { daysBetween, fmtDate, localDate, todayStr } from '../lib/dates'
 import { parseNum } from '../lib/format'
 
 export function More() {
@@ -87,6 +87,8 @@ export function DataScreen() {
   const profile = useProfile()
   const counts = useLiveQuery(async () => ({
     sessions: await db.sessions.count(), sets: await db.sets.count(), evals: await db.evaluations.count(), pains: await db.pains.count(), weights: await db.weights.count(), acts: await db.activities.count(), photos: await db.photos.count(),
+    // Tamaño aproximado de la copia con fotos (el texto base64 ocupa ~4/3 del binario).
+    photoMB: (await db.photos.toArray()).reduce((a, p) => a + p.blob.size + p.thumb.size, 0) * 1.37 / 1e6,
   }))
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -95,13 +97,13 @@ export function DataScreen() {
   const [persisted, setPersisted] = useState<boolean>()
   useEffect(() => { navigator.storage?.persisted?.().then(setPersisted).catch(() => {}) }, [])
   if (!profile || !counts) return null
-  const days = profile.lastBackupAt ? daysBetween(profile.lastBackupAt.slice(0, 10), todayStr()) : undefined
+  const days = profile.lastBackupAt ? daysBetween(localDate(profile.lastBackupAt), todayStr()) : undefined
 
   return (
     <Page title="Datos" back>
       <Banner tone={days === undefined || days >= 7 ? 'warn' : 'accent'}>
         Tus datos se guardan <b>solo en este dispositivo</b>. Si borras la app de la pantalla de inicio o los datos de Safari, se pierden. Haz una copia cada semana y guárdala en Archivos o iCloud Drive.
-        <div className="mt-1">{profile.lastBackupAt ? `Última copia: ${fmtDate(profile.lastBackupAt.slice(0, 10))}.` : 'Aún no hay ninguna copia.'}</div>
+        <div className="mt-1">{profile.lastBackupAt ? `Última copia: ${fmtDate(localDate(profile.lastBackupAt))}.` : 'Aún no hay ninguna copia.'}</div>
       </Banner>
       <Card>
         <div className="text-sm text-muted">{counts.sessions} entrenos · {counts.sets} series · {counts.acts} actividades · {counts.evals} evaluaciones · {counts.weights} pesajes · {counts.pains} molestias · {counts.photos} fotos</div>
@@ -113,8 +115,8 @@ export function DataScreen() {
           <Button variant="secondary" full disabled={busy} onClick={async () => {
             setBusy(true)
             try { if (await backupNow(true)) setMsg('Copia completa con fotos creada.') } finally { setBusy(false) }
-          }}><Camera size={18} /> {busy ? 'Preparando…' : 'Copia completa con fotos'}</Button>
-          <p className="-mt-1 text-xs text-muted">La copia normal no incluye fotos. La completa ocupa más (≈ 0,3 MB por foto) y contiene tus fotos: guárdala solo en un sitio privado tuyo.</p>
+          }}><Camera size={18} /> {busy ? 'Preparando…' : `Copia completa con fotos (≈ ${Math.max(1, Math.round(counts.photoMB))} MB)`}</Button>
+          <p className="-mt-1 text-xs text-muted">La copia normal no incluye fotos. La completa contiene tus fotos: guárdala solo en un sitio privado tuyo.{counts.photoMB > 150 ? ' Es muy grande: el iPhone podría no tener memoria para prepararla. Si falla, guarda las fotos más antiguas en tu carrete y bórralas de la app.' : ''}</p>
         </>
       )}
 
