@@ -5,7 +5,7 @@ const TABS = [
   { to: '/', label: 'Hoy', icon: Home, match: [] as string[] },
   { to: '/train', label: 'Entreno', icon: Dumbbell, match: ['/train', '/cardio', '/history', '/library', '/exercise', '/routine', '/rir'] },
   { to: '/food', label: 'Comida', icon: Utensils, match: ['/food'] },
-  { to: '/progress', label: 'Progreso', icon: LineChart, match: ['/progress', '/evaluation'] },
+  { to: '/progress', label: 'Progreso', icon: LineChart, match: ['/progress', '/evaluation', '/photos', '/report', '/timeline'] },
   { to: '/more', label: 'Más', icon: Menu, match: ['/more', '/health', '/pain', '/checkin', '/profile', '/data', '/about'] },
 ]
 

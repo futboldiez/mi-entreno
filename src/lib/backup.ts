@@ -1,12 +1,21 @@
-import { db, TABLES } from '../db'
+import { db, TABLES, type Photo } from '../db'
 import { nowIso, todayStr } from './dates'
+import { blobToDataUrl, dataUrlToBlob } from './photos'
 
 export const BACKUP_FORMAT = 'mi-entreno-backup'
 
-export async function exportAll() {
+/** Sin fotos por defecto: la copia es ligera y no contiene imágenes del cuerpo. */
+export async function exportAll(includePhotos = false) {
   const data: Record<string, unknown[]> = {}
-  for (const t of TABLES) data[t] = await db.table(t).toArray()
-  return { format: BACKUP_FORMAT, version: 1, exportedAt: nowIso(), data }
+  for (const t of TABLES) {
+    if (t === 'photos') continue
+    data[t] = await db.table(t).toArray()
+  }
+  if (includePhotos) {
+    const photos = await db.photos.toArray()
+    data.photos = await Promise.all(photos.map(async (p) => ({ ...p, blob: await blobToDataUrl(p.blob), thumb: await blobToDataUrl(p.thumb) })))
+  }
+  return { format: BACKUP_FORMAT, version: 2, exportedAt: nowIso(), withPhotos: includePhotos, data }
 }
 
 export async function saveFile(filename: string, blob: Blob) {
@@ -31,21 +40,30 @@ export async function saveFile(filename: string, blob: Blob) {
   return true
 }
 
-export async function backupNow() {
-  const json = JSON.stringify(await exportAll())
-  const ok = await saveFile(`mi-entreno-${todayStr()}.json`, new Blob([json], { type: 'application/json' }))
+export async function backupNow(includePhotos = false) {
+  const json = JSON.stringify(await exportAll(includePhotos))
+  const name = `mi-entreno-${todayStr()}${includePhotos ? '-con-fotos' : ''}.json`
+  const ok = await saveFile(name, new Blob([json], { type: 'application/json' }))
   if (ok) await db.profile.update('me', { lastBackupAt: nowIso() })
   return ok
 }
+
+type RawPhoto = Omit<Photo, 'blob' | 'thumb'> & { blob: string; thumb: string }
 
 export async function importAll(text: string) {
   const parsed = JSON.parse(text)
   if (parsed?.format !== BACKUP_FORMAT || typeof parsed.data !== 'object') {
     throw new Error('El archivo no es una copia de Mi Entreno.')
   }
+  // Las fotos se convierten antes de abrir la transacción (fetch no puede ir dentro).
+  let photos: Photo[] | undefined
+  if (Array.isArray(parsed.data.photos)) {
+    photos = await Promise.all((parsed.data.photos as RawPhoto[]).map(async (p) => ({ ...p, blob: await dataUrlToBlob(p.blob), thumb: await dataUrlToBlob(p.thumb) })))
+  }
   await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
     for (const t of TABLES) {
-      const rows = parsed.data[t]
+      // Una copia sin fotos no toca las fotos que ya haya en el móvil.
+      const rows = t === 'photos' ? photos : parsed.data[t]
       if (!Array.isArray(rows)) continue
       await db.table(t).clear()
       await db.table(t).bulkPut(rows)

@@ -14,6 +14,9 @@ import { More, Profile, DataScreen, Rir, About } from './screens/More'
 import { CardioHome, ActivityScreen } from './screens/Cardio'
 import { MenuScreen, RecipesScreen, RecipeDetail, ShoppingScreen, HabitsScreen } from './screens/Food'
 import CheckInScreen from './screens/CheckIn'
+import { PhotosHome, PhotoSession, PhotoCompare } from './screens/Photos'
+import { StrengthScreen } from './screens/Strength'
+import { ReportScreen, TimelineScreen } from './screens/Report'
 
 function Shell() {
   const { pathname } = useLocation()
@@ -30,7 +33,13 @@ function Shell() {
         <Route path="/library" element={<Library />} />
         <Route path="/exercise/:id" element={<ExerciseDetail />} />
         <Route path="/progress" element={<Progress />} />
+        <Route path="/progress/strength" element={<StrengthScreen />} />
         <Route path="/evaluation/:id" element={<EvaluationForm />} />
+        <Route path="/photos" element={<PhotosHome />} />
+        <Route path="/photos/session" element={<PhotoSession />} />
+        <Route path="/photos/compare" element={<PhotoCompare />} />
+        <Route path="/report" element={<ReportScreen />} />
+        <Route path="/timeline" element={<TimelineScreen />} />
         <Route path="/health" element={<Health />} />
         <Route path="/pain/:id" element={<PainScreen />} />
         <Route path="/routine" element={<RoutineEditor />} />

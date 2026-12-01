@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck } from 'lucide-react'
+import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera } from 'lucide-react'
 import { db } from '../db'
 import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
 import { useProfile } from '../lib/data'
@@ -31,7 +31,6 @@ export function More() {
       <SectionTitle>Próximamente</SectionTitle>
       <Card>
         <ul className="space-y-1 text-sm text-muted">
-          <li><b className="text-ink">Fase 3:</b> fotos privadas y comparador deslizante.</li>
           <li><b className="text-ink">Fase 4:</b> resúmenes para analizar con una IA, solo si tú lo decides.</li>
         </ul>
       </Card>
@@ -90,8 +89,9 @@ export function Profile() {
 export function DataScreen() {
   const profile = useProfile()
   const counts = useLiveQuery(async () => ({
-    sessions: await db.sessions.count(), sets: await db.sets.count(), evals: await db.evaluations.count(), pains: await db.pains.count(), weights: await db.weights.count(), acts: await db.activities.count(),
+    sessions: await db.sessions.count(), sets: await db.sets.count(), evals: await db.evaluations.count(), pains: await db.pains.count(), weights: await db.weights.count(), acts: await db.activities.count(), photos: await db.photos.count(),
   }))
+  const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<string>()
   const [confirmText, setConfirmText] = useState('')
@@ -107,10 +107,19 @@ export function DataScreen() {
         <div className="mt-1">{profile.lastBackupAt ? `Última copia: ${fmtDate(profile.lastBackupAt.slice(0, 10))}.` : 'Aún no hay ninguna copia.'}</div>
       </Banner>
       <Card>
-        <div className="text-sm text-muted">{counts.sessions} entrenos · {counts.sets} series · {counts.acts} actividades · {counts.evals} evaluaciones · {counts.weights} pesajes · {counts.pains} molestias</div>
+        <div className="text-sm text-muted">{counts.sessions} entrenos · {counts.sets} series · {counts.acts} actividades · {counts.evals} evaluaciones · {counts.weights} pesajes · {counts.pains} molestias · {counts.photos} fotos</div>
         {persisted === false && <div className="mt-1 text-xs text-muted">Almacenamiento persistente no concedido por el navegador: las copias son aún más importantes.</div>}
       </Card>
-      <Button size="lg" full onClick={async () => { if (await backupNow()) setMsg('Copia creada.') }}><Download size={18} /> Hacer copia (JSON)</Button>
+      <Button size="lg" full onClick={async () => { if (await backupNow()) setMsg('Copia creada (sin fotos).') }}><Download size={18} /> Hacer copia (JSON)</Button>
+      {counts.photos > 0 && (
+        <>
+          <Button variant="secondary" full disabled={busy} onClick={async () => {
+            setBusy(true)
+            try { if (await backupNow(true)) setMsg('Copia completa con fotos creada.') } finally { setBusy(false) }
+          }}><Camera size={18} /> {busy ? 'Preparando…' : 'Copia completa con fotos'}</Button>
+          <p className="-mt-1 text-xs text-muted">La copia normal no incluye fotos. La completa ocupa más (≈ 0,3 MB por foto) y contiene tus fotos: guárdala solo en un sitio privado tuyo.</p>
+        </>
+      )}
 
       <SectionTitle>Exportar a hoja de cálculo (CSV)</SectionTitle>
       <div className="grid grid-cols-2 gap-2">
@@ -125,14 +134,24 @@ export function DataScreen() {
         const f = e.target.files?.[0]
         e.target.value = ''
         if (!f) return
-        if (!confirm('Importar reemplaza TODOS los datos actuales por los de la copia. ¿Continuar?')) return
+        if (!confirm('Importar reemplaza los datos actuales por los de la copia (las fotos solo si la copia las incluye). ¿Continuar?')) return
         try { await importAll(await f.text()); setMsg('Copia restaurada.') } catch (err) { setMsg((err as Error).message) }
       }} />
       {msg && <Banner tone="accent">{msg}</Banner>}
 
+      {counts.photos > 0 && (
+        <>
+          <SectionTitle>Fotos</SectionTitle>
+          <Button variant="secondary" full onClick={async () => {
+            if (!confirm(`Se borrarán las ${counts.photos} fotos de este dispositivo. No se puede deshacer. ¿Continuar?`)) return
+            await db.photos.clear(); setMsg('Fotos eliminadas.')
+          }}><Trash2 size={18} /> Eliminar todas las fotos</Button>
+        </>
+      )}
+
       <SectionTitle>Eliminar todos los datos</SectionTitle>
       <Card className="space-y-3">
-        <p className="text-sm text-muted">Borra entrenos, medidas, molestias y ajustes de este dispositivo. No se puede deshacer. Escribe <b className="text-ink">BORRAR</b> para confirmar.</p>
+        <p className="text-sm text-muted">Borra entrenos, medidas, molestias, fotos y ajustes de este dispositivo. No se puede deshacer. Escribe <b className="text-ink">BORRAR</b> para confirmar.</p>
         <Input value={confirmText} onChange={(e) => setConfirmText(e.target.value)} placeholder="BORRAR" />
         <Button variant="danger" full disabled={confirmText !== 'BORRAR'} onClick={async () => { await wipeAll(); location.replace(location.pathname) }}><Trash2 size={18} /> Eliminar todo</Button>
       </Card>

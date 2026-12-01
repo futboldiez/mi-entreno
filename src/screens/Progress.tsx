@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams, useSearchParams, Navigate } from 'react-router'
-import { Plus, ChevronDown, Trash2 } from 'lucide-react'
+import { Plus, ChevronDown, Trash2, Camera } from 'lucide-react'
+import { ProgressTabs } from '../components/TrainTabs'
 import { db, MEASURES, type Evaluation, type MeasureKey } from '../db'
 import { Page, Card, Button, SectionTitle, List, Row, Empty, Sheet, Field, Input, TextArea, Banner, Chips } from '../components/ui'
 import { LineChart } from '../components/LineChart'
@@ -25,6 +26,7 @@ export function Progress() {
 
   return (
     <Page title="Progreso" action={<Button size="sm" onClick={() => nav('/evaluation/new')}><Plus size={16} /> Evaluación</Button>}>
+      <ProgressTabs />
       <SectionTitle action={<button className="text-sm text-accent" onClick={() => setParams({ peso: '1' })}>+ Peso</button>}>Peso</SectionTitle>
       <Card>
         {weights.length === 0 ? <Empty>Sin registros de peso. Puedes registrarlo cuando quieras; no es obligatorio.</Empty> : (
@@ -110,6 +112,7 @@ export function EvaluationForm() {
 }
 
 function EvaluationEditor({ initial, all, onDone }: { initial?: Evaluation; all: Evaluation[]; onDone: () => void }) {
+  const nav = useNavigate()
   const [date, setDate] = useState(initial?.date ?? todayStr())
   const [vals, setVals] = useState<Record<string, string>>(() =>
     Object.fromEntries(MEASURES.map((k) => [k, initial?.[k] !== undefined ? String(initial[k]).replace('.', ',') : ''])))
@@ -166,7 +169,8 @@ function EvaluationEditor({ initial, all, onDone }: { initial?: Evaluation; all:
         })}
       </List>
       <Field label="Observaciones"><TextArea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Cómo te ves y te sientes, condiciones de la medición…" /></Field>
-      <p className="px-1 text-xs text-muted">Las fotos corporales y faciales llegarán en la fase 3, guardadas solo en este dispositivo.</p>
+      <Button variant="secondary" full onClick={() => nav(`/photos/session?fecha=${date}`)}><Camera size={18} /> Fotos de esta fecha</Button>
+      <p className="-mt-1 px-1 text-xs text-muted">Opcional. Se guardan solo en este dispositivo y no se analizan.</p>
       <Button size="lg" full onClick={save}>Guardar evaluación</Button>
       {initial?.id && (
         <Button variant="danger" full onClick={async () => { if (confirm('¿Borrar esta evaluación?')) { await db.evaluations.delete(initial.id!); onDone() } }}>

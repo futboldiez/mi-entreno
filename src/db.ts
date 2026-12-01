@@ -194,6 +194,21 @@ export interface HabitDay {
   protein?: number
 }
 
+export type PhotoKind =
+  | 'front' | 'back' | 'left' | 'right' | 'dbl-front' | 'dbl-back'
+  | 'face-front' | 'face-45' | 'face-profile'
+
+export interface Photo {
+  id?: number
+  date: string
+  kind: PhotoKind
+  blob: Blob
+  thumb: Blob
+  w: number
+  h: number
+  createdAt: string
+}
+
 export interface CheckIn {
   id?: number
   weekStart: string
@@ -218,6 +233,7 @@ export class AppDB extends Dexie {
   shopping!: EntityTable<ShoppingList, 'weekStart'>
   habits!: EntityTable<HabitDay, 'date'>
   checkins!: EntityTable<CheckIn, 'id'>
+  photos!: EntityTable<Photo, 'id'>
 
   constructor() {
     super('mi-entreno')
@@ -239,6 +255,9 @@ export class AppDB extends Dexie {
       habits: 'date',
       checkins: '++id, weekStart',
     })
+    this.version(3).stores({
+      photos: '++id, date, kind',
+    })
   }
 }
 
@@ -246,5 +265,5 @@ export const db = new AppDB()
 
 export const TABLES = [
   'exercises', 'routines', 'sessions', 'sets', 'evaluations', 'weights', 'pains', 'profile',
-  'activities', 'recipes', 'mealPlans', 'shopping', 'habits', 'checkins',
+  'activities', 'recipes', 'mealPlans', 'shopping', 'habits', 'checkins', 'photos',
 ] as const

@@ -15,3 +15,12 @@ export function SubTabs({ tabs }: { tabs: { to: string; label: string; end?: boo
 }
 
 export const TrainTabs = () => <SubTabs tabs={[{ to: '/train', label: 'Gimnasio' }, { to: '/cardio', label: 'Cardio', end: true }]} />
+
+export const ProgressTabs = () => (
+  <SubTabs tabs={[
+    { to: '/progress', label: 'Resumen', end: true },
+    { to: '/progress/strength', label: 'Fuerza' },
+    { to: '/photos', label: 'Fotos', end: true },
+    { to: '/report', label: 'Informe' },
+  ]} />
+)

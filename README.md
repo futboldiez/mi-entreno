@@ -12,7 +12,8 @@ App personal de entrenamiento, evolución física y salud. Es una PWA: se instal
 
 - *Más → Copias de seguridad y datos → Hacer copia*: genera un JSON. Guárdalo en Archivos o iCloud Drive.
 - Haz una copia cada semana. Si borras el icono de la pantalla de inicio, los datos se pierden.
-- *Importar copia* restaura todo (reemplaza lo que haya).
+- La copia normal **no incluye fotos**. Si quieres guardarlas también, usa *Copia completa con fotos* (ocupa más).
+- *Importar copia* restaura todo (reemplaza lo que haya; las fotos solo si la copia las incluye).
 
 ## Desarrollo (en el PC)
 
@@ -35,11 +36,12 @@ En el repositorio: *Settings → Pages → Source: GitHub Actions*.
 - `src/lib/pain.ts`: avisos de valoración profesional (dolor ≥ 7, empeora o persiste más de 2 semanas).
 - `src/recipes.ts`: recetario. `src/lib/food.ts`: exclusión de alérgenos, generador de menú y lista de la compra.
 - `src/lib/cardio.ts`: fases del plan de cardio y señales para avanzar.
+- `src/lib/photos.ts`: compresión local de fotos (sin metadatos). `src/lib/stats.ts` y `src/lib/report.ts`: gráficas, informe mensual y cronología.
 - `src/screens/`: pantallas (Hoy, Entreno, Cardio, Comida, Progreso, Salud, Más).
 
 ## Fases
 
 1. ✅ MVP: rutina, registro de series con temporizador, historial, progresión, peso, evaluaciones, molestias y copias.
 2. ✅ Cardio progresivo por fases (avanza según tolerancia, no por fecha), registro de actividades, menú semanal generado, recetas sin lentejas, lista de la compra, hábitos y check-in semanal.
-3. Fotos privadas y comparador deslizante.
+3. ✅ Fotos privadas (solo en el dispositivo, sin análisis) con comparador deslizante, gráficas de fuerza, volumen por grupo y constancia, informe mensual y cronología.
 4. Resúmenes para analizar con una IA (opcional, con consentimiento).
