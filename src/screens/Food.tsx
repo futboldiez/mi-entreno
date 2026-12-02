@@ -38,7 +38,7 @@ function useWeekParam() {
 function WeekNav({ week, setWeek }: { week: string; setWeek: (w: string) => void }) {
   const current = startOfWeek(todayStr())
   return (
-    <div className="flex items-center justify-between rounded-[18px] bg-surface px-2 py-1.5">
+    <div className="flex items-center justify-between glass rounded-[18px] px-2 py-1.5">
       <button aria-label="Semana anterior" className="grid size-9 place-items-center text-muted" onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={20} /></button>
       <div className="text-center text-sm">
         <div className="font-semibold">{week === current ? 'Esta semana' : week === addDays(current, 7) ? 'Semana que viene' : `Semana del ${fmtDate(week, false)}`}</div>
@@ -89,7 +89,7 @@ function ShoppingChecklist({ items, update }: { items: ShoppingItem[]; update: (
       {[...groups].map(([aisle, list]) => (
         <div key={aisle}>
           <SectionTitle>{aisle}</SectionTitle>
-          <div className="mt-2 divide-y divide-line/70 overflow-hidden rounded-[22px] bg-surface">
+          <div className="mt-2 glass divide-y divide-line overflow-hidden rounded-[22px]">
             {list.map(({ item, idx }) => (
               <label key={idx} className="flex items-center gap-3 px-4 py-3">
                 <input type="checkbox" checked={item.checked} className="size-5 shrink-0 accent-[var(--accent-fill)]"

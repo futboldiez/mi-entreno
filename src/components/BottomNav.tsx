@@ -21,9 +21,9 @@ export function BottomNav() {
   const idx = TABS.findIndex(({ to, match }) => (to === '/' ? pathname === '/' : match.some((m) => pathname === m || pathname.startsWith(m + '/'))))
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 px-3 pb-safe" aria-label="Secciones">
-      <div className="relative mx-auto mb-2 flex h-[64px] max-w-md rounded-[26px] bg-surface/85 p-1.5 shadow-[0_8px_30px_-12px_rgb(0_0_0/0.45)] ring-1 ring-line/70 backdrop-blur-xl">
+      <div className="relative mx-auto mb-2 flex h-[64px] max-w-md glass-float rounded-[26px] p-1.5">
         {idx >= 0 && (
-          <span aria-hidden className="nav-indicator absolute inset-y-1.5 left-1.5 rounded-[20px] bg-accent-fill transition-transform duration-[220ms] ease-[var(--ease-out)]"
+          <span aria-hidden className="nav-indicator absolute inset-y-1.5 left-1.5 rounded-[20px] champagne transition-transform duration-[220ms] ease-[var(--ease-out)]"
             style={{ width: `calc((100% - 12px) / ${TABS.length})`, transform: `translateX(${idx * 100}%)` }} />
         )}
         {TABS.map(({ to, label, icon: Icon }, i) => {

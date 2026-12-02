@@ -141,7 +141,7 @@ function ActivityForm({ initial, stage, onDone }: { initial?: Activity; stage: n
         <Chips size="sm" value={a.feel} onChange={(v) => set('feel', v)} options={['Muy bien', 'Bien', 'Normal', 'Pesado', 'Mal'].map((x) => ({ value: x, label: x }))} />
       </Field>
       {planType && (
-        <label className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
+        <label className="flex items-center gap-3 glass rounded-xl p-3">
           <input type="checkbox" checked={inPlan} onChange={(e) => setInPlan(e.target.checked)} className="size-5 accent-[var(--accent)]" />
           <span className="text-sm">Cuenta para el plan de cardio (fase {initial?.stage ?? stage})</span>
         </label>

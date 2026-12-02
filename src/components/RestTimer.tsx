@@ -90,7 +90,7 @@ export function RestTimerBar({ bottomOffset = 0 }: { bottomOffset?: number }) {
   const pct = Math.min(100, (1 - remaining / timer.total) * 100)
   return (
     <div className="fixed inset-x-0 z-40 px-3" style={{ bottom: `calc(${bottomOffset}px + env(safe-area-inset-bottom) + 8px)` }}>
-      <div className={`mx-auto max-w-xl overflow-hidden rounded-[22px] shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)] ring-1 transition-colors duration-200 ${done ? 'bg-accent-fill text-accent-ink ring-transparent' : 'bg-surface ring-line/70'}`}>
+      <div className={`mx-auto max-w-xl overflow-hidden rounded-[22px] transition-colors duration-200 ${done ? 'bg-accent-fill text-accent-ink shadow-[0_10px_30px_-12px_rgb(0_0_0/0.5)]' : 'glass-float'}`}>
         <div className="flex items-center gap-3 px-4 py-2.5">
           <div className="min-w-0 flex-1">
             <div className={`truncate text-xs ${done ? '' : 'text-muted'}`}>{done ? '¡Descanso terminado!' : `Descanso${timer.label ? ' · ' + timer.label : ''}`}</div>

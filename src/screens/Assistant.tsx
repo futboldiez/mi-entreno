@@ -254,7 +254,7 @@ export function ExportScreen() {
         </div>
       </List>
 
-      <details className="rounded-2xl border border-line bg-surface">
+      <details className="glass rounded-2xl">
         <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Vista previa del texto ({text.length.toLocaleString('es-ES')} caracteres)</summary>
         <pre className="max-h-80 overflow-auto whitespace-pre-wrap border-t border-line p-4 text-xs leading-relaxed select-text">{text}</pre>
       </details>

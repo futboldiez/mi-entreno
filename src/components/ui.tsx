@@ -29,7 +29,7 @@ export function Page({ title, subtitle, back, action, children, wide }: {
 }
 
 export function Card({ children, className, onClick, as }: { children: ReactNode; className?: string; onClick?: () => void; as?: 'button' }) {
-  const cls = cx('block w-full rounded-[22px] border border-transparent bg-surface p-4 text-left', onClick && 'press-soft', className)
+  const cls = cx('block w-full glass rounded-[22px] border border-transparent p-4 text-left', onClick && 'press-soft', className)
   if (onClick || as === 'button') return <button className={cls} onClick={onClick}>{children}</button>
   return <div className={cls}>{children}</div>
 }
@@ -51,7 +51,7 @@ export function Button({ variant = 'primary', size = 'md', full, className, ...r
       className={cx(
         'press inline-flex items-center justify-center gap-2 rounded-2xl font-semibold disabled:pointer-events-none disabled:opacity-40',
         size === 'lg' && 'h-14 px-5 text-[17px]', size === 'md' && 'h-12 px-4 text-[15px]', size === 'sm' && 'h-9 px-3 text-sm',
-        variant === 'primary' && 'bg-accent-fill text-accent-ink',
+        variant === 'primary' && 'champagne text-accent-ink',
         variant === 'secondary' && 'bg-surface-2 text-ink',
         variant === 'ghost' && 'text-accent',
         variant === 'danger' && 'border border-danger/40 text-danger',
@@ -78,7 +78,7 @@ export function Row({ label, value, sub, onClick, icon }: { label: ReactNode; va
 }
 
 export function List({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-line overflow-hidden rounded-[22px] bg-surface">{children}</div>
+  return <div className="glass divide-y divide-line overflow-hidden rounded-[22px]">{children}</div>
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
@@ -143,8 +143,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true" aria-label={title}>
       <div data-state={state} className="sheet-scrim absolute inset-0 bg-[var(--scrim)]" onClick={onClose} />
-      <div data-state={state} className="sheet-panel relative max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-[28px] bg-surface pb-safe">
-        <div className="sticky top-0 z-10 bg-surface px-4 pt-2.5 pb-2">
+      <div data-state={state} className="sheet-panel relative max-h-[88vh] w-full max-w-xl overflow-y-auto glass-float rounded-t-[28px] pb-safe">
+        <div className="sticky top-0 z-10 bg-[var(--float)] px-4 pt-2.5 pb-2 backdrop-blur-xl">
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-line" aria-hidden />
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-narrow text-xl font-bold">{title}</h3>
@@ -160,7 +160,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 export function Banner({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'accent'; children: ReactNode }) {
   return (
     <div className={cx('flex gap-3 rounded-2xl p-3.5 text-sm leading-snug',
-      tone === 'info' && 'bg-info-soft text-ink', tone === 'warn' && 'bg-warn-soft text-ink', tone === 'accent' && 'bg-surface text-ink')}>
+      tone === 'info' && 'bg-info-soft text-ink', tone === 'warn' && 'bg-warn-soft text-ink', tone === 'accent' && 'glass text-ink')}>
       <span className={cx('mt-0.5 shrink-0', tone === 'warn' ? 'text-warn' : tone === 'accent' ? 'text-accent' : 'text-info')}>
         {tone === 'warn' ? <AlertTriangle size={18} /> : <Info size={18} />}
       </span>

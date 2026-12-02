@@ -4,45 +4,59 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Pizarra de gimnasio: pizarra azul grisácea, tiza y amarillo de señalización (cinta de seguridad, disco de 15 kg).
+ * Vidrio ahumado y champán: fondo casi negro con dos luces suaves (champán arriba, acero abajo),
+ * paneles de vidrio translúcido con un filo de luz y un único acento champán.
  * --accent es para texto y trazos; --accent-fill para superficies sólidas (botones, marcas hechas).
+ * --float es el vidrio de lo que flota (barra, hojas, temporizador): más opaco y con desenfoque.
  */
 :root {
-  --bg: #e8ebe9;
-  --surface: #f7f8f6;
-  --surface-2: #dee3e0;
-  --line: #cdd4d0;
-  --ink: #1b2327;
-  --muted: #56636a;
-  --accent: #7a5600;
-  --accent-fill: #f4c430;
-  --accent-soft: #f6e7b0;
-  --accent-ink: #1b2327;
+  --bg: #eceef2;
+  --glow-a: rgb(227 194 126 / 0.42);
+  --glow-b: rgb(140 165 220 / 0.38);
+  --surface: rgb(255 255 255 / 0.62);
+  --surface-2: rgb(24 28 44 / 0.06);
+  --line: rgb(24 28 44 / 0.09);
+  --edge: rgb(255 255 255 / 0.9);
+  --edge-shadow: 0 1px 2px rgb(24 28 44 / 0.05), 0 8px 24px -12px rgb(24 28 44 / 0.18);
+  --float: rgb(250 250 252 / 0.72);
+  --raise: rgb(255 255 255 / 0.92);
+  --ink: #15171c;
+  --muted: #5d6270;
+  --accent: #85601c;
+  --accent-fill: #e2c07c;
+  --accent-soft: rgb(227 194 126 / 0.3);
+  --accent-ink: #1a140a;
   --warn: #a34a12;
-  --warn-soft: #f8dfd0;
+  --warn-soft: rgb(240 140 90 / 0.17);
   --danger: #b42318;
   --info: #1f5bb5;
-  --info-soft: #dce8f7;
-  --scrim: rgb(27 35 39 / 0.45);
+  --info-soft: rgb(80 130 220 / 0.13);
+  --scrim: rgb(20 22 30 / 0.35);
   color-scheme: light;
 }
 .dark {
-  --bg: #1b2327;
-  --surface: #242e33;
-  --surface-2: #2e3a40;
-  --line: #38464d;
-  --ink: #eef2ee;
-  --muted: #98a6ac;
-  --accent: #f4c430;
-  --accent-fill: #f4c430;
-  --accent-soft: #3b3519;
-  --accent-ink: #1b2327;
-  --warn: #ff9b6a;
-  --warn-soft: #3d2a22;
+  --bg: #0b0d12;
+  --glow-a: rgb(232 200 135 / 0.2);
+  --glow-b: rgb(92 126 190 / 0.26);
+  --surface: rgb(255 255 255 / 0.055);
+  --surface-2: rgb(255 255 255 / 0.08);
+  --line: rgb(255 255 255 / 0.09);
+  --edge: rgb(255 255 255 / 0.09);
+  --edge-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.6);
+  --float: rgb(24 27 34 / 0.68);
+  --raise: rgb(255 255 255 / 0.13);
+  --ink: #f3f1ec;
+  --muted: #9b9ca5;
+  --accent: #e8cb8a;
+  --accent-fill: #e2c07c;
+  --accent-soft: rgb(232 203 138 / 0.14);
+  --accent-ink: #1a140a;
+  --warn: #ffa77a;
+  --warn-soft: rgb(255 140 90 / 0.14);
   --danger: #ff7b72;
-  --info: #8fc1ff;
-  --info-soft: #1d2e40;
-  --scrim: rgb(8 12 14 / 0.6);
+  --info: #9cc3ff;
+  --info-soft: rgb(120 170 255 / 0.13);
+  --scrim: rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
@@ -72,6 +86,7 @@
 html, body, #root { min-height: 100%; }
 body {
   background: var(--bg);
+  isolation: isolate;
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 16px;
@@ -79,6 +94,17 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+}
+/* Las dos luces del fondo: quietas, detrás de todo; son las que hacen que el vidrio se lea como vidrio. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 50% at 12% -5%, var(--glow-a), transparent 70%),
+    radial-gradient(60% 50% at 105% 105%, var(--glow-b), transparent 70%);
 }
 /* iOS hace zoom en inputs con fuente < 16px. En capa base para que las utilidades (text-[30px]) puedan agrandarlos. */
 @layer base {
@@ -94,6 +120,17 @@ button { cursor: pointer; touch-action: manipulation; }
 @layer components {
   .font-display { font-stretch: 70%; font-weight: 800; letter-spacing: -0.005em; line-height: 0.95; }
   .font-narrow { font-stretch: 82%; }
+  /* Panel de vidrio: tinte translúcido, filo de luz arriba y sombra suave. Sin desenfoque (el fondo ya es liso). */
+  .glass { background: var(--surface); box-shadow: inset 0 1px 0 0 var(--edge), inset 0 0 0 1px var(--line), var(--edge-shadow); }
+  /* Botón principal: champán con un brillo arriba, como metal cepillado. */
+  .champagne { background: linear-gradient(180deg, #efd7a3 0%, #e2c07c 55%, #d4ae66 100%); box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.55), 0 6px 18px -8px rgb(226 192 124 / 0.55); }
+  /* Vidrio de lo que flota sobre el contenido: aquí sí desenfoca lo que pasa por debajo. */
+  .glass-float {
+    background: var(--float);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(24px) saturate(170%);
+    box-shadow: inset 0 1px 0 0 var(--edge), inset 0 0 0 1px var(--line), 0 12px 36px -14px rgb(0 0 0 / 0.45);
+  }
 }
 
 /* Foco de teclado visible en todo lo interactivo. */

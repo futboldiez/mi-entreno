@@ -1,4 +1,4 @@
-// Genera los iconos PNG sin dependencias: fondo pizarra con una mancuerna amarilla de señalización.
+// Genera los iconos PNG sin dependencias: vidrio ahumado con una luz champán arriba y una mancuerna champán.
 import { deflateSync } from 'node:zlib'
 import { writeFileSync, mkdirSync } from 'node:fs'
 
@@ -20,7 +20,15 @@ const chunk = (type, data) => {
 }
 
 function icon(size) {
-  const bg = [27, 35, 39], fg = [244, 196, 48]
+  const fg = [226, 192, 124]
+  // Fondo: degradado de #1c1f28 (arriba) a #0b0d12 (abajo) con una luz champán en la esquina superior izquierda.
+  const bgAt = (ux, uy) => {
+    const t = uy / 100
+    const base = [28 + (11 - 28) * t, 31 + (13 - 31) * t, 40 + (18 - 40) * t]
+    const d = Math.hypot(ux - 15, uy + 5) / 75
+    const g = Math.max(0, 1 - d) ** 2 * 0.22
+    return base.map((c, k) => Math.round(c + (fg[k] - c) * g))
+  }
   const px = Buffer.alloc(size * size * 3)
   const s = size / 100
   // Formas en un lienzo de 100x100 (rectángulos redondeados)
@@ -37,7 +45,7 @@ function icon(size) {
   }
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const ux = (x + 0.5) / s, uy = (y + 0.5) / s
-    const c = shapes.some((sh) => inRR(ux, uy, sh)) ? fg : bg
+    const c = shapes.some((sh) => inRR(ux, uy, sh)) ? fg : bgAt(ux, uy)
     px.set(c, (y * size + x) * 3)
   }
   const raw = Buffer.alloc(size * (size * 3 + 1))
