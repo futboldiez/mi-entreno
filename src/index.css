@@ -4,58 +4,62 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Vidrio ahumado y champán: fondo casi negro con dos luces suaves (champán arriba, acero abajo),
- * paneles de vidrio translúcido con un filo de luz y un único acento champán.
+ * Cristal de hielo: grafito frío con luz fría detrás (cobalto arriba, azul hielo abajo) y paneles de vidrio
+ * esmerilado con un degradado leve y un filo de luz. Un solo acento: azul cobalto, sólido y sin brillos.
  * --accent es para texto y trazos; --accent-fill para superficies sólidas (botones, marcas hechas).
  * --float es el vidrio de lo que flota (barra, hojas, temporizador): más opaco y con desenfoque.
  */
 :root {
-  --bg: #eceef2;
-  --glow-a: rgb(227 194 126 / 0.42);
-  --glow-b: rgb(140 165 220 / 0.38);
-  --surface: rgb(255 255 255 / 0.62);
-  --surface-2: rgb(24 28 44 / 0.06);
-  --line: rgb(24 28 44 / 0.09);
-  --edge: rgb(255 255 255 / 0.9);
-  --edge-shadow: 0 1px 2px rgb(24 28 44 / 0.05), 0 8px 24px -12px rgb(24 28 44 / 0.18);
-  --float: rgb(250 250 252 / 0.72);
-  --raise: rgb(255 255 255 / 0.92);
-  --ink: #15171c;
-  --muted: #5d6270;
-  --accent: #85601c;
-  --accent-fill: #e2c07c;
-  --accent-soft: rgb(227 194 126 / 0.3);
-  --accent-ink: #1a140a;
+  --bg: #eef2f7;
+  --glow-a: rgb(79 140 255 / 0.26);
+  --glow-b: rgb(120 200 255 / 0.3);
+  --surface: rgb(255 255 255 / 0.66);
+  --glass-top: rgb(255 255 255 / 0.82);
+  --glass-bottom: rgb(255 255 255 / 0.58);
+  --surface-2: rgb(16 28 48 / 0.055);
+  --line: rgb(16 28 48 / 0.08);
+  --edge: rgb(255 255 255 / 0.95);
+  --edge-shadow: 0 1px 2px rgb(16 28 48 / 0.05), 0 10px 28px -14px rgb(16 28 48 / 0.2);
+  --float: rgb(248 250 253 / 0.74);
+  --raise: rgb(255 255 255 / 0.95);
+  --ink: #0f1722;
+  --muted: #5a6677;
+  --accent: #1f5fd8;
+  --accent-fill: #2f6feb;
+  --accent-soft: rgb(47 111 235 / 0.12);
+  --accent-ink: #ffffff;
   --warn: #a34a12;
-  --warn-soft: rgb(240 140 90 / 0.17);
-  --danger: #b42318;
-  --info: #1f5bb5;
-  --info-soft: rgb(80 130 220 / 0.13);
-  --scrim: rgb(20 22 30 / 0.35);
+  --warn-soft: rgb(240 140 90 / 0.16);
+  --danger: #c0262d;
+  --info: #0e6e8c;
+  --info-soft: rgb(40 160 200 / 0.12);
+  --scrim: rgb(15 23 34 / 0.32);
   color-scheme: light;
 }
 .dark {
-  --bg: #0b0d12;
-  --glow-a: rgb(232 200 135 / 0.2);
-  --glow-b: rgb(92 126 190 / 0.26);
+  --bg: #080b11;
+  --glow-a: rgb(79 140 255 / 0.22);
+  --glow-b: rgb(90 190 255 / 0.13);
   --surface: rgb(255 255 255 / 0.055);
-  --surface-2: rgb(255 255 255 / 0.08);
-  --line: rgb(255 255 255 / 0.09);
-  --edge: rgb(255 255 255 / 0.09);
-  --edge-shadow: 0 10px 30px -14px rgb(0 0 0 / 0.6);
-  --float: rgb(24 27 34 / 0.68);
+  --glass-top: rgb(255 255 255 / 0.08);
+  --glass-bottom: rgb(255 255 255 / 0.035);
+  --surface-2: rgb(255 255 255 / 0.075);
+  --line: rgb(255 255 255 / 0.085);
+  --edge: rgb(255 255 255 / 0.12);
+  --edge-shadow: 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --float: rgb(18 23 32 / 0.66);
   --raise: rgb(255 255 255 / 0.13);
-  --ink: #f3f1ec;
-  --muted: #9b9ca5;
-  --accent: #e8cb8a;
-  --accent-fill: #e2c07c;
-  --accent-soft: rgb(232 203 138 / 0.14);
-  --accent-ink: #1a140a;
+  --ink: #f2f5f9;
+  --muted: #95a1b2;
+  --accent: #7aa8ff;
+  --accent-fill: #4f8cff;
+  --accent-soft: rgb(79 140 255 / 0.16);
+  --accent-ink: #ffffff;
   --warn: #ffa77a;
   --warn-soft: rgb(255 140 90 / 0.14);
   --danger: #ff7b72;
-  --info: #9cc3ff;
-  --info-soft: rgb(120 170 255 / 0.13);
+  --info: #7fd4f0;
+  --info-soft: rgb(90 190 230 / 0.12);
   --scrim: rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
@@ -120,10 +124,17 @@ button { cursor: pointer; touch-action: manipulation; }
 @layer components {
   .font-display { font-stretch: 70%; font-weight: 800; letter-spacing: -0.005em; line-height: 0.95; }
   .font-narrow { font-stretch: 82%; }
-  /* Panel de vidrio: tinte translúcido, filo de luz arriba y sombra suave. Sin desenfoque (el fondo ya es liso). */
-  .glass { background: var(--surface); box-shadow: inset 0 1px 0 0 var(--edge), inset 0 0 0 1px var(--line), var(--edge-shadow); }
-  /* Botón principal: champán con un brillo arriba, como metal cepillado. */
-  .champagne { background: linear-gradient(180deg, #efd7a3 0%, #e2c07c 55%, #d4ae66 100%); box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.55), 0 6px 18px -8px rgb(226 192 124 / 0.55); }
+  /* Panel de vidrio esmerilado: degradado leve de arriba abajo, filo de luz y sombra suave.
+     Sin desenfoque: detrás solo está el fondo liso, y así el scroll va fluido en el iPhone. */
+  .glass {
+    background: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+    box-shadow: inset 0 1px 0 0 var(--edge), inset 0 0 0 1px var(--line), var(--edge-shadow);
+  }
+  /* Botón principal y marca de la pestaña: azul sólido, con un filo de luz arriba. */
+  .solid-accent {
+    background: var(--accent-fill);
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.22), 0 6px 18px -8px rgb(47 111 235 / 0.6);
+  }
   /* Vidrio de lo que flota sobre el contenido: aquí sí desenfoca lo que pasa por debajo. */
   .glass-float {
     background: var(--float);

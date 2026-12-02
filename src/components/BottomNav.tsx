@@ -23,7 +23,7 @@ export function BottomNav() {
     <nav className="fixed inset-x-0 bottom-0 z-30 px-3 pb-safe" aria-label="Secciones">
       <div className="relative mx-auto mb-2 flex h-[64px] max-w-md glass-float rounded-[26px] p-1.5">
         {idx >= 0 && (
-          <span aria-hidden className="nav-indicator absolute inset-y-1.5 left-1.5 rounded-[20px] champagne transition-transform duration-[220ms] ease-[var(--ease-out)]"
+          <span aria-hidden className="nav-indicator absolute inset-y-1.5 left-1.5 rounded-[20px] solid-accent transition-transform duration-[220ms] ease-[var(--ease-out)]"
             style={{ width: `calc((100% - 12px) / ${TABS.length})`, transform: `translateX(${idx * 100}%)` }} />
         )}
         {TABS.map(({ to, label, icon: Icon }, i) => {
