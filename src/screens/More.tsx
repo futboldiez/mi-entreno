@@ -8,6 +8,7 @@ import { useProfile } from '../lib/data'
 import { backupNow, exportCSV, importAll, wipeAll } from '../lib/backup'
 import { daysBetween, fmtDate, localDate, todayStr } from '../lib/dates'
 import { parseNum } from '../lib/format'
+import { InstallWarning } from '../components/InstallWarning'
 
 export function More() {
   const nav = useNavigate()
@@ -104,6 +105,7 @@ export function DataScreen() {
 
   return (
     <Page title="Datos" back>
+      <InstallWarning />
       <Banner tone={days === undefined || days >= 7 ? 'warn' : 'accent'}>
         Tus datos se guardan <b>solo en este dispositivo</b>. Si borras la app de la pantalla de inicio o los datos de Safari, se pierden. Haz una copia cada semana y guárdala en Archivos o iCloud Drive.
         <div className="mt-1">{profile.lastBackupAt ? `Última copia: ${fmtDate(localDate(profile.lastBackupAt))}.` : 'Aún no hay ninguna copia.'}</div>

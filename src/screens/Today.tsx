@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
 import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck, Sparkles } from 'lucide-react'
 import { HabitsCard } from '../components/HabitsCard'
+import { InstallWarning } from '../components/InstallWarning'
 import { SupplementsToday } from '../components/SupplementsToday'
 import { stageInfo } from '../lib/cardio'
 import { db } from '../db'
@@ -85,6 +86,7 @@ export default function Today() {
 
   return (
     <Page title={weekdayName(wd)} subtitle={new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}>
+      <InstallWarning />
       {active && (
         <Card onClick={() => nav(`/session/${active.id}`)} className="bg-accent-fill text-accent-ink">
           <div className="flex items-center gap-3">
