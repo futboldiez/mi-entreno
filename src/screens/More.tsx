@@ -53,7 +53,8 @@ export function LifeOSScreen() {
       {estado.conectado ? (
         <>
           <Banner tone={estado.error ? 'warn' : 'accent'}>
-            {estado.error ?? (estado.ultimo ? `Conectado. Último envío: ${fmtDate(localDate(estado.ultimo))} a las ${new Date(estado.ultimo).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.` : 'Conectado.')}
+            {estado.error ?? (estado.ultimo ? `Conectado. Último envío: ${fmtDate(localDate(estado.ultimo))} a las ${new Date(estado.ultimo).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}, con ${estado.dias ?? 0} ${estado.dias === 1 ? 'día' : 'días'} con datos.` : 'Conectado.')}
+            {estado.dias === 0 && !estado.error && <div className="mt-1">No hay entrenos terminados, cardio, peso ni hábitos de comida en los últimos 60 días. En cuanto apuntes algo, llegará a LifeOS.</div>}
           </Banner>
           <Button full disabled={busy} onClick={async () => { setBusy(true); try { hecho(await enviarALifeOS(true), 'Enviado a LifeOS.') } finally { setBusy(false) } }}>{busy ? 'Enviando…' : 'Enviar ahora'}</Button>
           <Button variant="secondary" full onClick={() => { desconectarLifeOS(); hecho(null, 'Desconectado. Lo ya enviado sigue en LifeOS; para quitar el acceso, revoca «Mi Entreno» en LifeOS › Más › Dispositivos.') }}>Desconectar</Button>

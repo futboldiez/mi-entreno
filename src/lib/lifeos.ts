@@ -4,7 +4,7 @@
 import { db } from '../db'
 import { addDays, nowIso, todayStr } from './dates'
 
-const K = { codigo: 'lifeos.codigo', ultimo: 'lifeos.ultimoEnvio', huella: 'lifeos.huella', error: 'lifeos.error' }
+const K = { codigo: 'lifeos.codigo', ultimo: 'lifeos.ultimoEnvio', huella: 'lifeos.huella', error: 'lifeos.error', dias: 'lifeos.dias' }
 export const DIAS_LIFEOS = 60
 
 interface Conexion { url: string; token: string }
@@ -22,7 +22,8 @@ export function conexionLifeOS(): Conexion | null {
 }
 
 export function estadoLifeOS() {
-  return { conectado: !!conexionLifeOS(), ultimo: localStorage.getItem(K.ultimo), error: localStorage.getItem(K.error) }
+  const dias = localStorage.getItem(K.dias)
+  return { conectado: !!conexionLifeOS(), ultimo: localStorage.getItem(K.ultimo), error: localStorage.getItem(K.error), dias: dias === null ? null : Number(dias) }
 }
 
 export function desconectarLifeOS() {
@@ -31,10 +32,11 @@ export function desconectarLifeOS() {
 
 /** Los días con algo que contar, desde `desde`. */
 export async function diasParaLifeOS(desde: string) {
-  const [sesiones, actividades, pesos, habitos] = await Promise.all([
+  const [sesiones, actividades, pesos, evaluaciones, habitos] = await Promise.all([
     db.sessions.where('date').aboveOrEqual(desde).filter((s) => s.status === 'done').toArray(),
     db.activities.where('date').aboveOrEqual(desde).toArray(),
     db.weights.where('date').aboveOrEqual(desde).toArray(),
+    db.evaluations.where('date').aboveOrEqual(desde).toArray(),
     db.habits.where('date').aboveOrEqual(desde).toArray(),
   ])
   type Dia = {
@@ -55,6 +57,8 @@ export async function diasParaLifeOS(desde: string) {
     dia(s.date).entrenos.push({ nombre: s.dayName || 'Entreno', minutos: min !== null && min >= 0 && min <= 600 ? min : null, series: Math.min(series, 200) })
   }
   for (const a of actividades) if (a.durationMin > 0) dia(a.date).cardio.push({ tipo: a.type, minutos: Math.round(a.durationMin) })
+  // El peso sale de las pesadas y, si ese día no hay pesada, de la evaluación (Progreso).
+  for (const e of evaluaciones) if (e.weight && e.weight > 0) dia(e.date).pesoKg = e.weight
   for (const w of pesos.sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) if (w.kg > 0) dia(w.date).pesoKg = w.kg
   for (const h of habitos) {
     const c: Record<string, number | boolean> = {}
@@ -101,6 +105,7 @@ async function enviar(forzar: boolean): Promise<string | null> {
     }
     localStorage.setItem(K.huella, huella)
     localStorage.setItem(K.ultimo, nowIso())
+    localStorage.setItem(K.dias, String(cuerpo.dias.length))
     localStorage.removeItem(K.error)
     return null
   } catch {
