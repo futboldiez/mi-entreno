@@ -10,7 +10,8 @@ import { Library, ExerciseDetail } from './screens/Library'
 import { Progress, EvaluationForm } from './screens/Progress'
 import { Health, PainScreen } from './screens/Health'
 import RoutineEditor from './screens/RoutineEditor'
-import { More, Profile, DataScreen, Rir, About } from './screens/More'
+import { More, Profile, DataScreen, Rir, About, LifeOSScreen } from './screens/More'
+import { enviarALifeOS } from './lib/lifeos'
 import { CardioHome, ActivityScreen } from './screens/Cardio'
 import { MenuScreen, RecipesScreen, RecipeDetail, ShoppingScreen, HabitsScreen } from './screens/Food'
 import CheckInScreen from './screens/CheckIn'
@@ -24,6 +25,13 @@ function Shell() {
   const { pathname } = useLocation()
   const inSession = pathname.startsWith('/session/')
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // LifeOS (si está conectado): al abrir y al salir de la app, solo si algo cambió.
+  useEffect(() => {
+    void enviarALifeOS()
+    const alSalir = () => { if (document.visibilityState === 'hidden') void enviarALifeOS() }
+    document.addEventListener('visibilitychange', alSalir)
+    return () => document.removeEventListener('visibilitychange', alSalir)
+  }, [])
   return (
     <>
       <Routes>
@@ -61,6 +69,7 @@ function Shell() {
         <Route path="/more" element={<More />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/data" element={<DataScreen />} />
+        <Route path="/lifeos" element={<LifeOSScreen />} />
         <Route path="/rir" element={<Rir />} />
         <Route path="/about" element={<About />} />
         <Route path="*" element={<Navigate to="/" replace />} />

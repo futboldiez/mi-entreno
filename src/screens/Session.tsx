@@ -11,6 +11,7 @@ import { useExerciseMap, deleteSession } from '../lib/data'
 import { blockingPain, lastResult, suggest, targetSetsFor } from '../lib/progression'
 import { fmtSet, fmtSetsCompact, fmtTarget, repsLabel, weightLabel, fmtRest } from '../lib/sets'
 import { fmtDate, fmtDuration, nowIso } from '../lib/dates'
+import { enviarALifeOS } from '../lib/lifeos'
 
 export default function SessionScreen() {
   const id = Number(useParams().id)
@@ -289,6 +290,7 @@ function FinishSheet({ open, onClose, sessionId, startedAt, setCount, onDone, on
   const finish = async () => {
     await db.sessions.update(sessionId, { status: 'done', endedAt: nowIso(), energy, difficulty, notes: notes.trim() || undefined })
     timer.stop()
+    void enviarALifeOS()
     onDone()
   }
   return (

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera, Sparkles } from 'lucide-react'
+import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera, Sparkles, Link2 } from 'lucide-react'
 import { db } from '../db'
 import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
 import { useProfile } from '../lib/data'
@@ -9,6 +9,7 @@ import { backupNow, exportCSV, importAll, wipeAll } from '../lib/backup'
 import { daysBetween, fmtDate, localDate, todayStr } from '../lib/dates'
 import { parseNum } from '../lib/format'
 import { InstallWarning } from '../components/InstallWarning'
+import { conectarLifeOS, desconectarLifeOS, enviarALifeOS, estadoLifeOS } from '../lib/lifeos'
 
 export function More() {
   const nav = useNavigate()
@@ -29,9 +30,43 @@ export function More() {
       </List>
       <List>
         <Row icon={<Database size={18} />} label="Copias de seguridad y datos" onClick={() => nav('/data')} />
+        <Row icon={<Link2 size={18} />} label="Conectar con LifeOS" sub={estadoLifeOS().conectado ? 'Conectado' : 'Opcional'} onClick={() => nav('/lifeos')} />
         <Row icon={<HelpCircle size={18} />} label="RIR y doble progresión" onClick={() => nav('/rir')} />
         <Row icon={<Info size={18} />} label="Sobre la app" onClick={() => nav('/about')} />
       </List>
+    </Page>
+  )
+}
+
+export function LifeOSScreen() {
+  const [estado, setEstado] = useState(estadoLifeOS)
+  const [codigo, setCodigo] = useState('')
+  const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const hecho = (e: string | null, ok: string) => { setMsg(e ?? ok); setEstado(estadoLifeOS()) }
+  return (
+    <Page title="LifeOS" back>
+      <Card className="space-y-2 text-[15px] leading-relaxed">
+        <p>Si lo conectas, Mi Entreno manda a LifeOS un resumen de cada día de los últimos {60} días: <b>entrenos</b> (cuentan como gimnasio hecho), <b>cardio</b>, <b>peso</b> y <b>hábitos de comida</b>.</p>
+        <p className="text-sm text-muted">No manda fotos, molestias, medidas ni notas. Se envía al abrir y al salir de la app, solo si algo cambió.</p>
+      </Card>
+      {estado.conectado ? (
+        <>
+          <Banner tone={estado.error ? 'warn' : 'accent'}>
+            {estado.error ?? (estado.ultimo ? `Conectado. Último envío: ${fmtDate(localDate(estado.ultimo))} a las ${new Date(estado.ultimo).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}.` : 'Conectado.')}
+          </Banner>
+          <Button full disabled={busy} onClick={async () => { setBusy(true); try { hecho(await enviarALifeOS(true), 'Enviado a LifeOS.') } finally { setBusy(false) } }}>{busy ? 'Enviando…' : 'Enviar ahora'}</Button>
+          <Button variant="secondary" full onClick={() => { desconectarLifeOS(); hecho(null, 'Desconectado. Lo ya enviado sigue en LifeOS; para quitar el acceso, revoca «Mi Entreno» en LifeOS › Más › Dispositivos.') }}>Desconectar</Button>
+        </>
+      ) : (
+        <Card className="space-y-3">
+          <Field label="Código de conexión" hint="En LifeOS: Más › Mi Entreno › Conectar. Cópialo entero y pégalo aquí.">
+            <Input value={codigo} onChange={(e) => setCodigo(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="https://…|lifeos_…" />
+          </Field>
+          <Button full disabled={busy || !codigo.trim()} onClick={async () => { setBusy(true); try { hecho(await conectarLifeOS(codigo), 'Conectado: ya tienes tus datos en LifeOS.'); setCodigo('') } finally { setBusy(false) } }}>{busy ? 'Conectando…' : 'Conectar'}</Button>
+        </Card>
+      )}
+      {msg && <Banner tone="info">{msg}</Banner>}
     </Page>
   )
 }
