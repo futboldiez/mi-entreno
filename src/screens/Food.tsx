@@ -10,6 +10,8 @@ import { useProfile } from '../lib/data'
 import { addDays, fmtDate, startOfWeek, todayStr, weekdayName, weekdayOf } from '../lib/dates'
 import { allergenIn, allowedRecipes, generatePlan, MEAL_LABEL, norm, parseIngredientLine, PORTION_GUIDE, setSlot, shoppingText, slotLabel, syncShopping, SLOT_CASA, SLOT_LIBRE } from '../lib/food'
 import { saveFile } from '../lib/backup'
+import { costText, eur, ingredientCost, itemCost, priceKey, priceOf, PRICES_DATE, recipeCost, shoppingCost, slotsCost, type OwnPrices } from '../lib/prices'
+import { parseNum } from '../lib/format'
 
 export const FoodTabs = () => <SubTabs tabs={[
   { to: '/food', label: 'Menú', end: true }, { to: '/food/recipes', label: 'Recetas' },
@@ -80,8 +82,52 @@ ${shoppingText(items)}`
   else await saveFile('lista-compra.txt', new Blob([text], { type: 'text/plain' }))
 }
 
+/** Cuánto costará la compra: envases enteros, que es lo que pagas en caja. */
+function ShoppingTotal({ items, own, eaten }: { items: ShoppingItem[]; own: OwnPrices; /** Lo que cuesta solo lo que se come. */ eaten: number }) {
+  const c = shoppingCost(items, own)
+  if (!items.length) return null
+  return (
+    <Card>
+      <div className="text-[13px] text-muted">Total de la compra, aproximado</div>
+      <div className="tabular font-display mt-1 text-[34px]">{eur(c.total)}</div>
+      <div className="mt-1 space-y-0.5 text-sm text-muted">
+        {c.pending < c.total && <p>Te queda por comprar: {eur(c.pending)}</p>}
+        {eaten > 0 && eaten < c.total && <p>De eso, comes unos {eur(eaten)} esta semana. El resto te sobra: vienen envases enteros.</p>}
+        {c.staples > 0 && <p>Aceite, especias y demás de despensa aparte: {eur(c.staples)} si no te queda nada.</p>}
+        {c.missing > 0 && <p>{c.missing === 1 ? 'Falta el precio de 1 producto' : `Falta el precio de ${c.missing} productos`}: tócalo para ponerlo.</p>}
+      </div>
+    </Card>
+  )
+}
+
+function PriceSheet({ item, own, onClose }: { item: ShoppingItem; own: OwnPrices; onClose: () => void }) {
+  const ref = priceOf(item.name)
+  const mine = own?.[priceKey(item.name)]
+  const [v, setV] = useState(String(mine ?? ref?.price ?? '').replace('.', ','))
+  const n = parseNum(v)
+  const save = async (value: number | undefined) => {
+    await db.profile.where('id').equals('me').modify((p) => {
+      const next = { ...p.prices }
+      if (value === undefined) delete next[priceKey(item.name)]
+      else next[priceKey(item.name)] = value
+      p.prices = next
+    })
+    onClose()
+  }
+  return (
+    <Sheet open onClose={onClose} title={item.name.replace(' (opcional)', '')}>
+      <Field label={`Precio en euros${ref ? ` · ${ref.pack}` : ''}`} hint={ref ? `Referencia: ${eur(ref.price)} en Mercadona (${fmtDate(PRICES_DATE)}). Pon lo que pagas tú y se usará siempre.` : 'Pon lo que te cuesta y se usará siempre.'}>
+        <Input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} />
+      </Field>
+      <Button full size="lg" disabled={n === undefined || n < 0} onClick={() => save(n)}>Guardar precio</Button>
+      {mine !== undefined && <Button full variant="secondary" onClick={() => save(undefined)}>{ref ? 'Volver al de referencia' : 'Quitar precio'}</Button>}
+    </Sheet>
+  )
+}
+
 /** Lista por pasillos con casillas para ir tachando en el súper. */
-function ShoppingChecklist({ items, update }: { items: ShoppingItem[]; update: (items: ShoppingItem[]) => void }) {
+function ShoppingChecklist({ items, update, own }: { items: ShoppingItem[]; update: (items: ShoppingItem[]) => void; own: OwnPrices }) {
+  const [pricing, setPricing] = useState<ShoppingItem | null>(null)
   const groups = new Map<string, { item: ShoppingItem; idx: number }[]>()
   items.forEach((item, idx) => groups.set(item.aisle, [...(groups.get(item.aisle) ?? []), { item, idx }]))
   return (
@@ -90,19 +136,29 @@ function ShoppingChecklist({ items, update }: { items: ShoppingItem[]; update: (
         <div key={aisle}>
           <SectionTitle>{aisle}</SectionTitle>
           <div className="mt-2 glass divide-y divide-line overflow-hidden rounded-[22px]">
-            {list.map(({ item, idx }) => (
-              <label key={idx} className="flex items-center gap-3 px-4 py-3">
+            {list.map(({ item, idx }) => {
+              const c = itemCost(item, own)
+              const piece = c?.pack === 'pieza'
+              const packs = !c?.pack ? '' : piece ? `${c.packs} ${c.packs === 1 ? 'pieza' : 'piezas'}` : `${c.packs} × ${c.pack}`
+              return (
+              <label key={idx} className="flex items-center gap-3 px-4 py-2.5">
                 <input type="checkbox" checked={item.checked} className="size-5 shrink-0 accent-[var(--accent-fill)]"
                   onChange={() => update(items.map((x, k) => (k === idx ? { ...x, checked: !x.checked } : x)))} />
-                <span className={`min-w-0 flex-1 ${item.checked ? 'text-muted line-through' : ''}`}>{item.name}{item.check && <span className="text-warn"> ⚠</span>}</span>
-                <span className="tabular shrink-0 text-sm text-muted">{item.qty}</span>
+                <span className={`min-w-0 flex-1 ${item.checked ? 'text-muted line-through' : ''}`}>{item.name}{item.check && <span className="text-warn"> ⚠</span>}
+                  {(item.qty || packs) && <span className="tabular block text-[13px] text-muted">{[piece ? '' : item.qty, packs].filter(Boolean).join(' · ')}</span>}
+                </span>
+                <button className={`tabular -my-1 h-11 shrink-0 pl-2 text-right text-[15px] ${c ? (item.checked || c.staple ? 'text-muted' : 'font-semibold') : 'text-accent'}`}
+                  aria-label={`Precio de ${item.name}`} onClick={(e) => { e.preventDefault(); setPricing(item) }}>{c ? eur(c.cost) : 'Precio'}</button>
                 {item.manual && <button aria-label="Quitar" className="text-muted" onClick={(e) => { e.preventDefault(); update(items.filter((_, k) => k !== idx)) }}><Trash2 size={16} /></button>}
               </label>
-            ))}
+              )
+            })}
           </div>
         </div>
       ))}
       {items.some((x) => x.check) && <p className="px-1 text-xs text-muted">⚠ Revisa la etiqueta de estos productos (lentejas como ingrediente oculto o trazas).</p>}
+      {items.length > 0 && <p className="px-1 text-xs text-muted">Precios de Mercadona del {fmtDate(PRICES_DATE)}, por envase entero. Toca uno para poner el que pagas tú.</p>}
+      {pricing && <PriceSheet item={pricing} own={own} onClose={() => setPricing(null)} />}
     </>
   )
 }
@@ -120,6 +176,7 @@ export function MenuScreen() {
   if (!r || plan === undefined) return null
   const today = todayStr()
   const pending = list?.items.filter((x) => !x.checked).length ?? 0
+  const own = r.profile.prices
 
   return (
     <Page title="Comida">
@@ -141,7 +198,7 @@ export function MenuScreen() {
             <Card key={date} className={date === today ? 'border-accent/60' : ''}>
               <div className="mb-1 flex items-baseline justify-between">
                 <div className="font-semibold">{weekdayName(weekdayOf(date))}</div>
-                <div className="text-xs text-muted">{fmtDate(date, false)}</div>
+                <div className="tabular text-xs text-muted">{[fmtDate(date, false), costText(slotsCost(Object.values(day), r.map, own))].filter(Boolean).join(' · ')}</div>
               </div>
               {MEALS.map((m) => {
                 const s = day[m]
@@ -150,7 +207,7 @@ export function MenuScreen() {
                   <button key={m} onClick={() => setSlotSel({ date, meal: m })} className="flex w-full items-center gap-3 border-t border-line py-2.5 text-left first:border-t-0">
                     <span className="w-20 shrink-0 text-[13px] font-semibold text-muted">{MEAL_LABEL[m]}</span>
                     <span className={`min-w-0 flex-1 truncate ${s ? '' : 'text-muted'}`}>{slotLabel(s, r.map) ?? 'Sin planificar'}</span>
-                    {rec && <span className="shrink-0 text-xs text-muted">{rec.timeMin}′</span>}
+                    {rec && <span className="tabular shrink-0 text-right text-[13px] text-muted">{costText(recipeCost(rec, own))}</span>}
                   </button>
                 )
               })}
@@ -172,13 +229,14 @@ export function MenuScreen() {
             </div>
             {pending > 0 && <Button variant="secondary" size="sm" onClick={() => shareList(week, list.items)}><Share2 size={16} /> Compartir</Button>}
           </div>
-          <ShoppingChecklist items={list.items} update={update} />
+          <ShoppingTotal items={list.items} own={own} eaten={slotsCost(Object.values(plan.days).flatMap((d) => Object.values(d)), r.map, own).total * list.people} />
+          <ShoppingChecklist items={list.items} update={update} own={own} />
           <button className="px-1 text-left text-sm text-accent" onClick={() => nav(`/food/shopping?semana=${week}`)}>Cambiar raciones o añadir otras cosas</button>
         </div>
       )}
 
       <GenerateSheet open={gen} onClose={() => setGen(false)} week={week} recipes={r.allowed} favorites={r.profile.favoriteRecipes ?? []} />
-      <SlotSheet sel={slot} onClose={() => setSlotSel(null)} week={week} recipes={r.allowed} current={slot ? plan?.days[slot.date]?.[slot.meal] : undefined} />
+      <SlotSheet sel={slot} onClose={() => setSlotSel(null)} week={week} recipes={r.allowed} own={own} current={slot ? plan?.days[slot.date]?.[slot.meal] : undefined} />
       <Sheet open={guide} onClose={() => setGuide(false)} title="Raciones con la mano">
         <p className="text-sm text-muted">Una forma sencilla de orientarte sin pesar ni contar. Tu mano escala con tu cuerpo.</p>
         <List>{PORTION_GUIDE.map((p) => <Row key={p.label} label={`${p.label}: ${p.amount}`} sub={p.detail} />)}</List>
@@ -222,7 +280,7 @@ function GenerateSheet({ open, onClose, week, recipes, favorites }: { open: bool
   )
 }
 
-function SlotSheet({ sel, onClose, week, recipes, current }: { sel: { date: string; meal: Meal } | null; onClose: () => void; week: string; recipes: Recipe[]; current?: Slot }) {
+function SlotSheet({ sel, onClose, week, recipes, current, own }: { own: OwnPrices; sel: { date: string; meal: Meal } | null; onClose: () => void; week: string; recipes: Recipe[]; current?: Slot }) {
   const nav = useNavigate()
   const [q, setQ] = useState('')
   if (!sel) return null
@@ -247,7 +305,7 @@ function SlotSheet({ sel, onClose, week, recipes, current }: { sel: { date: stri
         <Input placeholder="Buscar receta" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
       </div>
       <List>
-        {shown.map((r) => <Row key={r.id} label={r.name} sub={`${r.timeMin} min · ${DIFF[r.difficulty]}`} value={r.id === current ? '✓' : undefined} onClick={() => choose(r.id)} />)}
+        {shown.map((r) => <Row key={r.id} label={r.name} sub={`${r.timeMin} min · ${DIFF[r.difficulty]}`} value={[costText(recipeCost(r, own)), r.id === current ? '✓' : ''].filter(Boolean).join(' ')} onClick={() => choose(r.id)} />)}
       </List>
       {current && <button className="w-full py-2 text-sm text-danger" onClick={() => choose(null)}>Vaciar</button>}
     </Sheet>
@@ -291,7 +349,7 @@ export function RecipesScreen() {
           {list.map((x) => (
             <Row key={x.id} label={<span className="flex items-center gap-1.5">{favs.includes(x.id) && <Star size={14} className="shrink-0 fill-current text-accent" />}{x.name}</span>}
               sub={`${x.timeMin} min · ${DIFF[x.difficulty]} · ${x.meals.map((m) => MEAL_LABEL[m]).join(', ')}${haveWords.length ? ` · ${matches(x)} coincidencia${matches(x) > 1 ? 's' : ''}` : ''}`}
-              onClick={() => nav(`/food/recipe/${x.id}`)} />
+              value={costText(recipeCost(x, r.profile.prices))} onClick={() => nav(`/food/recipe/${x.id}`)} />
           ))}
         </List>
       )}
@@ -323,13 +381,21 @@ export function RecipeDetail() {
       <Card>
         <div className="mb-2 font-semibold">Ingredientes · 1 ración</div>
         <ul className="space-y-1.5 text-[15px]">
-          {rec.ingredients.map((x, k) => (
+          {rec.ingredients.map((x, k) => {
+            const c = ingredientCost(x, r.profile.prices)
+            return (
             <li key={k} className="flex gap-2">
               <span className="flex-1">{x.name}{x.optional && <span className="text-muted"> (opcional)</span>}{x.check && <span className="text-warn"> ⚠</span>}</span>
               {x.qty !== undefined && <span className="tabular text-muted">{String(x.qty).replace('.', ',')}{x.unit ? ' ' + x.unit : ''}</span>}
+              <span className="tabular w-16 text-right">{c !== undefined ? eur(c) : <span className="text-muted">—</span>}</span>
             </li>
-          ))}
+            )
+          })}
         </ul>
+        {recipeCost(rec, r.profile.prices).total > 0 && (
+          <div className="mt-3 flex border-t border-line pt-3 font-semibold"><span className="flex-1">Coste por ración</span><span className="tabular">{costText(recipeCost(rec, r.profile.prices))}</span></div>
+        )}
+        <p className="mt-1 text-xs text-muted">Aproximado: solo la cantidad que usas, con precios de Mercadona del {fmtDate(PRICES_DATE)} o los que hayas puesto tú.</p>
         {rec.ingredients.some((x) => x.check) && <p className="mt-2 text-xs text-muted">⚠ Producto preparado: revisa la etiqueta por alérgenos ocultos o trazas.</p>}
       </Card>
       {rec.plate && <Card><div className="text-sm text-muted">Raciones orientativas</div><div className="text-[15px]">{rec.plate}</div></Card>}
@@ -428,7 +494,8 @@ export function ShoppingScreen() {
       {list && (
         <>
           <div className="px-1 text-sm text-muted">{pending} pendientes de {list.items.length}. Sale del menú de la semana; las comidas «en casa» y «libre» no suman.</div>
-          <ShoppingChecklist items={list.items} update={update} />
+          <ShoppingTotal items={list.items} own={r.profile.prices} eaten={plan ? slotsCost(Object.values(plan.days).flatMap((d) => Object.values(d)), r.map, r.profile.prices).total * list.people : 0} />
+          <ShoppingChecklist items={list.items} update={update} own={r.profile.prices} />
           <div className="flex gap-2">
             <Input placeholder="Añadir otra cosa" value={newItem} onChange={(e) => setNewItem(e.target.value)} />
             <Button disabled={!newItem.trim()} aria-label="Añadir" onClick={async () => { await update([...list.items, { name: newItem.trim(), qty: '', aisle: 'Otros', checked: false, manual: true }]); setNewItem('') }}><Plus size={18} /></Button>

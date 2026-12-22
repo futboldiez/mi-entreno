@@ -65,13 +65,21 @@ export function generatePlan(weekStart: string, recipes: Recipe[], o: GenOptions
   return { weekStart, days }
 }
 
+/** Un mismo producto con dos unidades salía en dos líneas y se habría comprado dos veces. */
+function sameUnit(ing: Recipe['ingredients'][number]) {
+  if (ing.unit === 'diente') return { ...ing, unit: 'dientes' }
+  if (ing.unit === 'loncha' && ing.qty !== undefined && ing.name === 'Queso en lonchas') return { ...ing, unit: 'g', qty: ing.qty * 25 }
+  return ing
+}
+
 export function buildShopping(plan: MealPlan, recipes: Map<string, Recipe>, people: number, previous?: ShoppingItem[]): ShoppingItem[] {
   const acc = new Map<string, { name: string; unit?: string; qty: number; hasQty: boolean; aisle: ShoppingItem['aisle']; check?: boolean; optional: boolean }>()
   for (const day of Object.values(plan.days)) {
     for (const slot of Object.values(day)) {
       const r = slot ? recipes.get(slot) : undefined
       if (!r) continue
-      for (const ing of r.ingredients) {
+      for (const raw of r.ingredients) {
+        const ing = sameUnit(raw)
         const key = norm(ing.name) + '|' + (ing.unit ?? '')
         const cur = acc.get(key) ?? { name: ing.name, unit: ing.unit, qty: 0, hasQty: false, aisle: ing.aisle, check: ing.check, optional: !!ing.optional }
         if (ing.qty !== undefined) { cur.qty += ing.qty * people; cur.hasQty = true }
@@ -84,6 +92,7 @@ export function buildShopping(plan: MealPlan, recipes: Map<string, Recipe>, peop
   const items: ShoppingItem[] = [...acc.values()].map((x) => ({
     name: x.name + (x.optional ? ' (opcional)' : ''),
     qty: x.hasQty ? `${fmtNum(roundQty(x.qty, x.unit))}${x.unit ? ' ' + x.unit : ''}` : '',
+    amount: x.hasQty ? x.qty : undefined, unit: x.unit,
     aisle: x.aisle, check: x.check, checked: prevChecked.has(norm(x.name + (x.optional ? ' (opcional)' : ''))),
   }))
   const manual = (previous ?? []).filter((x) => x.manual)

@@ -151,6 +151,8 @@ export interface Profile {
   deloadSnooze?: string
   /** Salto de peso de cada ejercicio (kg), si no vale el de serie. */
   weightSteps?: Record<string, number>
+  /** Precios corregidos a mano: euros por envase, por nombre de producto. */
+  prices?: Record<string, number>
 }
 
 /** Entrenos movidos de día en una semana concreta: clave del día de rutina → día de la semana. */
@@ -206,7 +208,7 @@ export interface MealPlan {
   days: Record<string, Partial<Record<Meal, Slot>>>
 }
 
-export interface ShoppingItem { name: string; qty: string; aisle: Aisle | 'Otros'; checked: boolean; manual?: boolean; check?: boolean }
+export interface ShoppingItem { name: string; qty: string; aisle: Aisle | 'Otros'; checked: boolean; manual?: boolean; check?: boolean; /** Cantidad sin redondear, para calcular el precio. */ amount?: number; unit?: string }
 export interface ShoppingList { weekStart: string; items: ShoppingItem[]; people: number }
 
 export interface HabitDay {
