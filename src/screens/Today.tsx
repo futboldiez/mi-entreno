@@ -6,7 +6,7 @@ import { InstallWarning } from '../components/InstallWarning'
 import { SupplementsToday } from '../components/SupplementsToday'
 import { stageInfo } from '../lib/cardio'
 import { db } from '../db'
-import { WEEK_EXTRAS } from '../seed'
+import { restDay } from '../seed'
 import { Page, Card, Button, Banner, SectionTitle, Stat } from '../components/ui'
 import { addDays, localDate, daysBetween, fmtDate, fmtDuration, startOfWeek, todayStr, weekdayName, weekdayOf, weekdayShort } from '../lib/dates'
 import { fmtNum } from '../lib/format'
@@ -33,11 +33,12 @@ export default function Today() {
 
   if (!profile || !exMap || !weekSessions || !todayActs) return null
 
-  const isCardioDay = wd === 2 || wd === 7
   const stage = stageInfo(profile.cardioStage ?? 1)
 
   const readapt = isReadaptation(profile.readaptationUntil, today)
   const todayDay = routine?.days.find((d) => d.weekday === wd)
+  const rest = restDay(routine, wd)
+  const isCardioDay = rest.cardio
   const doneToday = weekSessions.find((s) => s.date === today)
   const nextDay = routine?.days
     .map((d) => ({ d, diff: (d.weekday - wd + 7) % 7 || 7 }))
@@ -121,8 +122,8 @@ export default function Today() {
           ) : (
             <>
               <div className="text-[15px] text-muted">{isCardioDay ? `Cardio · fase ${stage.n}` : 'Hoy toca'}</div>
-              <div className="font-display mt-1.5 text-[44px]">{isCardioDay ? stage.title : WEEK_EXTRAS[wd]?.name ?? 'Descanso'}</div>
-              <div className="mt-2 text-[15px] text-muted">{isCardioDay ? stage.session : WEEK_EXTRAS[wd]?.detail}</div>
+              <div className="font-display mt-1.5 text-[44px]">{isCardioDay ? stage.title : rest.name}</div>
+              <div className="mt-2 text-[15px] text-muted">{isCardioDay ? stage.session : rest.detail}</div>
               {nextDay && (
                 <div className="mt-3 text-[15px]">Próximo gimnasio: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
               )}

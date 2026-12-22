@@ -13,7 +13,9 @@ export function weightLabel(ex: Exercise) {
 export function fmtTarget(ex: Exercise, item: PlanItem, sets: number) {
   const range = item.repMin === item.repMax ? `${item.repMin}` : `${item.repMin}–${item.repMax}`
   const unit = ex.unit === 'seconds' ? ' s' : ''
-  return `${sets} × ${range}${unit}${ex.perSide ? '/lado' : ''}`
+  // Con las series recortadas (readaptación) no se ofrecen las opcionales.
+  const n = item.setsMax && item.setsMax > sets && sets === item.sets ? `${sets}–${item.setsMax}` : `${sets}`
+  return `${n} × ${range}${unit}${ex.perSide ? '/lado' : ''}`
 }
 
 export function fmtSet(ex: Exercise | undefined, s: SetLog) {

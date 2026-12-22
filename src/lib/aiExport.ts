@@ -66,7 +66,7 @@ export function buildExport(d: AssistantData, opts: { sections: Set<ExportSectio
     L.push('', '## Rutina actual' + (r ? ` (v${r.version})` : ''))
     if (d.profile.readaptationUntil && today <= d.profile.readaptationUntil) L.push(`En readaptación hasta ${d.profile.readaptationUntil}: máx. 2 series por ejercicio, RIR 3–4, sin subir cargas.`)
     for (const day of r?.days ?? []) {
-      L.push(`${weekdayName(day.weekday)} – ${day.name}: ` + day.items.map((it) => `${d.exMap.get(it.exerciseId)?.name ?? it.exerciseId} ${it.sets}×${it.repMin}-${it.repMax}`).join('; '))
+      L.push(`${weekdayName(day.weekday)} – ${day.name}: ` + day.items.map((it) => `${d.exMap.get(it.exerciseId)?.name ?? it.exerciseId} ${it.sets}${it.setsMax ? `-${it.setsMax}` : ''}×${it.repMin}-${it.repMax}${it.note ? ` (${it.note})` : ''}`).join('; '))
     }
     L.push(`Cardio: fase ${d.profile.cardioStage ?? 1} de 6 (${stageInfo(d.profile.cardioStage ?? 1).title}). Se avanza por tolerancia, no por fecha.`)
   }

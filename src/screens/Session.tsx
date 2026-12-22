@@ -92,7 +92,7 @@ export default function SessionScreen() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-semibold">{ex.name}</span>
                   <span className="block text-sm text-muted">
-                    {fmtTarget(ex, item, target)} · {done.length}/{target}
+                    {fmtTarget(ex, item, target)} · {done.length}/{Math.max(target, done.length)}
                     {item.originalId && ' · sustituido'}
                   </span>
                 </span>
@@ -211,7 +211,9 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
     })
     setTouched(false)
     timer.start(ex.restSec, ex.name)
-    if (nextIdx + 1 >= target) onComplete()
+    // Con series opcionales (2–3) no salta al siguiente ejercicio hasta la última: así puedes hacerla o pasar tú.
+    const last = !readaptation && item.setsMax ? Math.max(target, item.setsMax) : target
+    if (nextIdx + 1 >= last) onComplete()
   }
 
   const rirOptions = [0, 1, 2, 3, 4].map((v) => ({ value: v, label: v === 4 ? '4+' : String(v) }))
@@ -226,6 +228,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
         <div className="mt-1 flex items-center gap-1.5 text-muted"><Timer size={14} /> Descanso {fmtRest(ex.restSec)}</div>
       </div>
       <Banner tone={sugTone}>{sug.text}</Banner>
+      {item.note && !readaptation && <p className="px-1 text-sm font-semibold text-accent">{item.note}</p>}
 
       {done.length > 0 && (
         <div className="divide-y divide-line overflow-hidden rounded-2xl bg-surface-2">

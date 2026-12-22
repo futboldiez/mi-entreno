@@ -1,4 +1,4 @@
-import { db, type Exercise, type Routine } from './db'
+import { db, type Exercise, type PlanItem, type Routine } from './db'
 import { nowIso } from './lib/dates'
 import { BUILTIN_RECIPES } from './recipes'
 
@@ -50,6 +50,21 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     cues: ['Codos ligeramente flexionados y fijos.', 'Abre hasta notar estiramiento sin forzar el hombro.'],
     mistakes: ['Convertirlo en un press doblando los codos.'], warnings: [],
     alternatives: ['press-pecho-maquina'],
+  }),
+  C({
+    id: 'fondos', name: 'Fondos en paralelas', restSec: 150,
+    primary: ['Pecho', 'Tríceps'], secondary: ['Deltoide anterior'],
+    cues: ['El peso es lastre opcional (déjalo vacío si no usas).', 'Tronco algo inclinado hacia delante para cargar más el pecho.', 'Baja hasta que el brazo quede paralelo al suelo, sin forzar más.'],
+    mistakes: ['Hundir los hombros hacia las orejas.', 'Bajar de golpe.'],
+    warnings: ['Si molesta la parte delantera del hombro, cambia al press declinado.'],
+    alternatives: ['press-declinado', 'press-pecho-maquina'],
+  }),
+  C({
+    id: 'press-declinado', name: 'Press declinado', restSec: 150,
+    primary: ['Pecho'], secondary: ['Tríceps', 'Deltoide anterior'],
+    cues: ['Mancuernas, barra o máquina: usa siempre lo mismo para poder comparar.', 'Baja hacia la parte baja del pecho con control.'],
+    mistakes: ['Rebotar en el pecho.'], warnings: [],
+    alternatives: ['fondos', 'press-plano-mancuernas'],
   }),
   // ——— Espalda ———
   C({
@@ -105,6 +120,13 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     warnings: ['Si notas la zona lumbar, mejor el remo con pecho apoyado.'],
     alternatives: ['remo-pecho-apoyado'],
   }),
+  I({
+    id: 'pullover-polea', name: 'Pullover en polea',
+    primary: ['Dorsal'], secondary: ['Tríceps'],
+    cues: ['Polea alta, brazos casi estirados y codos fijos.', 'Lleva las manos a los muslos tirando desde el dorsal.', 'Sube hasta notar estiramiento sin arquear la espalda.'],
+    mistakes: ['Doblar los codos y convertirlo en una extensión de tríceps.'], warnings: [],
+    alternatives: ['jalon-unilateral', 'jalon-neutro'],
+  }),
   // ——— Hombro ———
   I({
     id: 'elevaciones-laterales', name: 'Elevaciones laterales con mancuernas',
@@ -141,6 +163,21 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     cues: ['Polea a la altura de la cara, cuerda.', 'Tira hacia la frente separando las manos.'],
     mistakes: ['Echar el cuerpo atrás.'], warnings: [],
     alternatives: ['reverse-pec-deck'],
+  }),
+  C({
+    id: 'press-militar', name: 'Press militar', restSec: 150,
+    primary: ['Deltoide anterior'], secondary: ['Deltoide lateral', 'Tríceps'],
+    cues: ['Barra o mancuernas: usa siempre lo mismo para poder comparar.', 'Glúteos y abdomen firmes, costillas abajo.', 'Empuja en vertical hasta estirar los brazos.'],
+    mistakes: ['Arquear la zona lumbar para empujar.', 'Empujar hacia delante en vez de hacia arriba.'],
+    warnings: ['Si notas la zona lumbar, hazlo sentado con respaldo.', LUMBAR],
+    alternatives: ['press-inclinado-mancuernas', 'press-inclinado-maquina'],
+  }),
+  I({
+    id: 'posterior-polea', name: 'Deltoide posterior en polea',
+    primary: ['Deltoide posterior'], secondary: ['Espalda media'],
+    cues: ['Poleas cruzadas a la altura de los hombros, o un brazo cada vez.', 'Abre en arco con el codo casi estirado.'],
+    mistakes: ['Tirar con la espalda en vez de con el hombro.'], warnings: [],
+    alternatives: ['reverse-pec-deck', 'pajaros-mancuernas'],
   }),
   // ——— Brazos ———
   I({
@@ -203,6 +240,27 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     cues: ['De espaldas a la polea, codos apuntando al frente.', 'Estira del todo arriba.'],
     mistakes: ['Arquear la zona lumbar.'], warnings: [],
     alternatives: ['press-frances', 'triceps-cuerda'],
+  }),
+  I({
+    id: 'curl-predicador', name: 'Curl predicador', restSec: 90,
+    primary: ['Bíceps'], secondary: ['Braquial'],
+    cues: ['Axilas apoyadas en el borde del banco.', 'Baja despacio hasta casi estirar el codo.'],
+    mistakes: ['Soltar el peso abajo de golpe.', 'Despegar los brazos del apoyo.'], warnings: [],
+    alternatives: ['curl-inclinado-mancuernas', 'curl-polea'],
+  }),
+  I({
+    id: 'curl-muneca', name: 'Curl de muñeca', restSec: 60,
+    primary: ['Antebrazo'], secondary: [],
+    cues: ['Antebrazos apoyados, palmas hacia arriba.', 'Solo se mueve la muñeca, recorrido completo.'],
+    mistakes: ['Usar tanto peso que acortas el recorrido.'], warnings: ['Si molesta la muñeca, baja la carga o déjalo.'],
+    alternatives: ['curl-inverso'],
+  }),
+  I({
+    id: 'curl-inverso', name: 'Curl inverso', restSec: 60,
+    primary: ['Antebrazo', 'Braquial'], secondary: ['Bíceps'],
+    cues: ['Palmas hacia abajo, muñecas rectas.', 'Codos quietos al costado.'],
+    mistakes: ['Doblar las muñecas al subir.'], warnings: [],
+    alternatives: ['curl-martillo', 'curl-muneca'],
   }),
   // ——— Pierna ———
   C({
@@ -308,9 +366,30 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     cues: ['Codos bajo los hombros, glúteos activos, costillas abajo.'], mistakes: ['Hundir la zona lumbar.'],
     warnings: ['Según tolerancia, sin dolor.'], alternatives: ['plancha-lateral'],
   }),
+  S({
+    id: 'hollow-hold', name: 'Hollow hold', bodyweight: true, unit: 'seconds',
+    primary: ['Core'], secondary: [],
+    cues: ['Boca arriba, zona lumbar pegada al suelo, brazos y piernas estirados y algo elevados.', 'Si cuesta, dobla las rodillas o sube más las piernas.'],
+    mistakes: ['Despegar la zona lumbar del suelo.'], warnings: [LUMBAR],
+    alternatives: ['dead-bug', 'plancha-frontal'],
+  }),
+  S({
+    id: 'elevaciones-piernas', name: 'Elevaciones de piernas', bodyweight: true, restSec: 60,
+    primary: ['Core'], secondary: [],
+    cues: ['Colgado o tumbado: usa siempre la misma variante.', 'Sube enrollando la pelvis, baja sin balanceo.', 'Si cuesta, dobla las rodillas.'],
+    mistakes: ['Coger impulso.', 'Arquear la zona lumbar al bajar.'], warnings: [LUMBAR],
+    alternatives: ['dead-bug', 'hollow-hold'],
+  }),
+  S({
+    id: 'farmer-carry', name: 'Farmer carry (paseo del granjero)', unit: 'seconds', restSec: 90,
+    primary: ['Antebrazo', 'Core'], secondary: [],
+    cues: ['Una mancuerna pesada en cada mano; apunta el peso de una.', 'Camina erguido, pasos cortos, hombros abajo.'],
+    mistakes: ['Inclinarse a un lado.', 'Coger las mancuernas del suelo redondeando la espalda.'], warnings: [LUMBAR],
+    alternatives: ['curl-muneca', 'pallof-press'],
+  }),
 ]
 
-const item = (exerciseId: string, sets: number, repMin: number, repMax: number) => ({ exerciseId, sets, repMin, repMax })
+const item = (exerciseId: string, sets: number, repMin: number, repMax: number, extra: Pick<PlanItem, 'setsMax' | 'note'> = {}): PlanItem => ({ exerciseId, sets, repMin, repMax, ...extra })
 
 export const INITIAL_ROUTINE: Omit<Routine, 'id'> = {
   version: 1,
@@ -345,12 +424,76 @@ export const INITIAL_ROUTINE: Omit<Routine, 'id'> = {
   ],
 }
 
-/** Días sin gimnasio (fase 2 añadirá el registro de cardio). */
-export const WEEK_EXTRAS: Record<number, { name: string; detail: string }> = {
+/** Rutina de Albert (22-12-2026). El viernes es provisional: quiere cambiarlo. */
+const ROUTINE_5D: Pick<Routine, 'name' | 'note' | 'days' | 'seedKey'> = {
+  seedKey: 'push-pull-5d-2026-12',
+  name: 'Push / Pull / Pierna / Hombro y brazos / Espalda',
+  note: 'Rutina nueva de 5 días. El viernes es provisional, pendiente de cambiar.',
+  days: [
+    {
+      key: 'push', weekday: 1, name: 'Push y core', items: [
+        item('press-inclinado-mancuernas', 3, 6, 10), item('press-plano-mancuernas', 3, 6, 8),
+        item('aperturas-pec-deck', 2, 12, 15), item('fondos', 2, 8, 10),
+        item('press-frances', 3, 8, 10), item('triceps-cuerda', 2, 12, 15, { setsMax: 3 }),
+        item('elevaciones-laterales', 3, 15, 20), item('plancha-frontal', 2, 40, 40),
+      ],
+    },
+    {
+      key: 'pull', weekday: 2, name: 'Pull y core', items: [
+        item('dominadas', 4, 6, 10), item('jalon-neutro', 3, 8, 12),
+        item('pullover-polea', 2, 12, 15, { setsMax: 3 }), item('face-pull', 2, 15, 15, { setsMax: 3 }),
+        item('curl-polea', 3, 10, 10), item('curl-martillo', 2, 12, 12), item('hollow-hold', 2, 30, 30),
+      ],
+    },
+    {
+      key: 'pierna', weekday: 3, name: 'Pierna', items: [
+        item('prensa', 4, 6, 10), item('hip-thrust', 3, 8, 10), item('sentadilla-bulgara', 3, 8, 10),
+        item('curl-femoral-sentado', 3, 10, 12), item('extension-cuadriceps', 2, 12, 15), item('gemelos-maquina', 3, 12, 15),
+      ],
+    },
+    {
+      key: 'hombro-brazos', weekday: 4, name: 'Hombro y brazos', items: [
+        item('press-militar', 3, 8, 8), item('elevaciones-laterales', 4, 12, 15, { note: 'Dropset al final' }),
+        item('posterior-polea', 3, 12, 15), item('face-pull', 2, 15, 20),
+        item('curl-bayesiano', 3, 10, 12), item('curl-predicador', 3, 8, 10), item('curl-martillo', 2, 12, 12),
+        item('press-frances', 3, 8, 10), item('triceps-cuerda', 2, 12, 15, { setsMax: 3 }),
+      ],
+    },
+    {
+      key: 'espalda', weekday: 5, name: 'Espalda, core y antebrazo', items: [
+        item('remo-pecho-apoyado', 3, 6, 8), item('remo-sentado-polea', 3, 10, 12),
+        item('remo-mancuerna-banco', 2, 10, 10, { setsMax: 3 }), item('face-pull', 2, 15, 15),
+        item('elevaciones-piernas', 3, 10, 15), item('plancha-frontal', 3, 30, 45), item('pallof-press', 2, 12, 12),
+        item('farmer-carry', 3, 30, 40, { setsMax: 4 }), item('curl-muneca', 2, 15, 15), item('curl-inverso', 2, 12, 12),
+      ],
+    },
+  ],
+}
+
+/** Añade una rutina nueva como versión activa, una sola vez. Las anteriores (también las editadas) quedan en el historial. */
+async function applyRoutineUpdate(r: typeof ROUTINE_5D) {
+  const all = await db.routines.toArray()
+  if (all.some((x) => x.seedKey === r.seedKey)) return
+  await db.routines.where('active').equals(1).modify({ active: 0 })
+  await db.routines.add({ ...r, version: Math.max(0, ...all.map((x) => x.version)) + 1, createdAt: nowIso(), active: 1 })
+}
+
+/** Días sin gimnasio con una rutina de pocos días. */
+const WEEK_EXTRAS: Record<number, { name: string; detail: string }> = {
   2: { name: 'Cardio suave', detail: 'Caminata o cardio suave.' },
   4: { name: 'Descanso activo', detail: 'Paseo, movilidad o nada exigente.' },
   6: { name: 'Descanso', detail: 'Recupera.' },
   7: { name: 'Cardio progresivo', detail: 'Según tu fase del plan de cardio, sin dolor.' },
+}
+
+/** Qué toca un día sin gimnasio. Con 5 o más días de gimnasio: sábado cardio suave opcional y el resto, descanso. */
+export function restDay(routine: Routine | undefined, weekday: number): { name: string; detail: string; cardio: boolean } {
+  if ((routine?.days.length ?? 0) >= 5) {
+    return weekday === 6
+      ? { name: 'Descanso', detail: 'Si te apetece, cardio suave.', cardio: false }
+      : { name: 'Descanso', detail: 'Recupera.', cardio: false }
+  }
+  return { ...(WEEK_EXTRAS[weekday] ?? { name: 'Descanso', detail: 'Recupera.' }), cardio: weekday === 2 || weekday === 7 }
 }
 
 export async function ensureSeed() {
@@ -369,6 +512,7 @@ export async function ensureSeed() {
       })
     }
     if ((await db.routines.count()) === 0) await db.routines.add({ ...INITIAL_ROUTINE })
+    await applyRoutineUpdate(ROUTINE_5D)
   })
   try { await navigator.storage?.persist?.() } catch { /* no disponible */ }
 }

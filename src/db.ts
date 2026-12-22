@@ -26,8 +26,12 @@ export interface Exercise {
 export interface PlanItem {
   exerciseId: string
   sets: number
+  /** Series opcionales: «2–3 series» se guarda como sets 2 y setsMax 3. */
+  setsMax?: number
   repMin: number
   repMax: number
+  /** Indicación breve que se ve en el entreno (p. ej. dropset). */
+  note?: string
 }
 
 export interface RoutineDay {
@@ -45,6 +49,8 @@ export interface Routine {
   name: string
   note: string
   days: RoutineDay[]
+  /** Rutina que llega con una actualización de la app: evita añadirla dos veces. */
+  seedKey?: string
 }
 
 export interface SessionItem extends PlanItem {

@@ -57,8 +57,9 @@ export default function RoutineEditor() {
               {day.items.map((it, i) => (
                 <div key={i} className="py-2.5">
                   <button className="w-full truncate text-left font-medium text-accent" onClick={() => setPicker({ day: d, idx: i })}>{exMap.get(it.exerciseId)?.name ?? it.exerciseId}</button>
+                  {(it.setsMax || it.note) && <div className="text-sm text-muted">{[it.setsMax && `${it.sets}–${it.setsMax} series`, it.note].filter(Boolean).join(' · ')}</div>}
                   <div className="mt-1.5 flex items-end gap-2">
-                    <NumBox label="Series" value={it.sets} onChange={(n) => upd(d, (x) => { x.items[i].sets = n; return x })} />
+                    <NumBox label="Series" value={it.sets} onChange={(n) => upd(d, (x) => { x.items[i].sets = n; delete x.items[i].setsMax; return x })} />
                     <NumBox label="Mín" value={it.repMin} onChange={(n) => upd(d, (x) => { x.items[i].repMin = n; return x })} />
                     <NumBox label="Máx" value={it.repMax} onChange={(n) => upd(d, (x) => { x.items[i].repMax = n; return x })} />
                     <span className="flex-1" />

@@ -55,7 +55,7 @@ export default function Train() {
                 if (!ex) return null
                 return (
                   <button key={i} onClick={() => nav(`/exercise/${ex.id}`)} className="flex w-full items-baseline justify-between gap-3 text-left text-sm">
-                    <span className="truncate">{ex.name}</span>
+                    <span className="truncate">{ex.name}{it.note && <span className="text-muted"> · {it.note}</span>}</span>
                     <span className="tabular shrink-0 text-muted">{fmtTarget(ex, it, targetSetsFor(it.sets, readapt))}</span>
                   </button>
                 )
