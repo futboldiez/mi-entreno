@@ -8,7 +8,7 @@ import { SubTabs } from '../components/TrainTabs'
 import { HabitsCard } from '../components/HabitsCard'
 import { useProfile } from '../lib/data'
 import { addDays, fmtDate, startOfWeek, todayStr, weekdayName, weekdayOf } from '../lib/dates'
-import { allergenIn, allowedRecipes, generatePlan, MEAL_LABEL, norm, parseIngredientLine, PORTION_GUIDE, setSlot, shoppingText, slotLabel, syncShopping, SLOT_CASA, SLOT_LIBRE } from '../lib/food'
+import { allergenIn, allowedRecipes, generatePlan, MEAL_LABEL, norm, parseIngredientLine, PORTION_GUIDE, setSlot, shoppingText, slotLabel, syncShopping, weekMix, SLOT_CASA, SLOT_LIBRE } from '../lib/food'
 import { saveFile } from '../lib/backup'
 import { costText, eur, ingredientCost, itemCost, priceKey, priceOf, PRICES_DATE, recipeCost, shoppingCost, slotsCost, type OwnPrices } from '../lib/prices'
 import { parseNum } from '../lib/format'
@@ -157,7 +157,7 @@ function ShoppingChecklist({ items, update, own }: { items: ShoppingItem[]; upda
         </div>
       ))}
       {items.some((x) => x.check) && <p className="px-1 text-xs text-muted">⚠ Revisa la etiqueta de estos productos (lentejas como ingrediente oculto o trazas).</p>}
-      {items.length > 0 && <p className="px-1 text-xs text-muted">Precios de Mercadona del {fmtDate(PRICES_DATE)}, por envase entero. Toca uno para poner el que pagas tú.</p>}
+      {items.length > 0 && <p className="px-1 text-xs text-muted">Precios de Mercadona del {fmtDate(PRICES_DATE)}, por envase entero. Toca uno para poner el que pagas tú. Donde hay varias opciones, he puesto una sencilla: integral, sin azúcar añadido o al natural.</p>}
       {pricing && <PriceSheet item={pricing} own={own} onClose={() => setPricing(null)} />}
     </>
   )
@@ -177,6 +177,8 @@ export function MenuScreen() {
   const today = todayStr()
   const pending = list?.items.filter((x) => !x.checked).length ?? 0
   const own = r.profile.prices
+  const mix = plan ? weekMix(plan, r.map) : undefined
+  const veces = (n: number) => `${n} ${n === 1 ? 'vez' : 'veces'}`
 
   return (
     <Page title="Comida">
@@ -190,6 +192,9 @@ export function MenuScreen() {
       </div>
       <button className="px-1 text-left text-sm text-accent" onClick={() => setGuide(true)}>¿Cuánto me pongo? Guía de raciones con la mano</button>
 
+      {mix && mix.fruta + mix.verdura > 0 && (
+        <p className="px-1 text-sm text-muted">En este menú: pescado {veces(mix.pescado)}, legumbre {veces(mix.legumbre)}, fruta {mix.fruta} de 7 días y verdura {mix.verdura} de 7. Lo que comas en casa va aparte.</p>
+      )}
       {!plan ? <Empty>Sin menú para esta semana. Genera uno y cambia lo que quieras: es una guía, no una dieta.</Empty> : (
         Array.from({ length: 7 }, (_, d) => {
           const date = addDays(week, d)

@@ -38,7 +38,91 @@ export interface GenOptions {
 
 const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let k = b.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [b[k], b[j]] = [b[j], b[k]] } return b }
 
+export type FoodGroup = 'pescado' | 'legumbre' | 'carne roja' | 'ave' | 'huevo' | 'embutido' | 'verdura' | 'fruta'
+const GROUPS: [FoodGroup, RegExp][] = [
+  ['embutido', /jamon|pavo en lonchas|bacon|panceta|chorizo|salchich|fuet|lomo embuchado/],
+  ['pescado', /salmon|merluza|atun|gamba|bacalao|sardina|dorada|lubina|langostino|pescado/],
+  ['legumbre', /garbanzo|alubia|judias blancas|guisante|soja texturizada/],
+  ['carne roja', /ternera|cerdo|carne picada|vacuno|cordero/],
+  ['ave', /pollo|pavo/],
+  ['huevo', /huevo/],
+  ['verdura', /tomate(?! frito)|brocoli|calabacin|zanahoria|lechuga|pimiento|cebolla|espinaca|judias verdes|champinon|calabaza|pepino|esparrago/],
+  ['fruta', /platano|fruta|naranja|fresa|manzana|pera|mandarina|kiwi|uva|sandia|melon|pina/],
+]
+/** Qué aporta un plato, según sus ingredientes (los opcionales no cuentan). Un chorrito de cebolla no es verdura. */
+export function groupsIn(r: Recipe): Set<FoodGroup> {
+  const out = new Set<FoodGroup>()
+  for (const ing of r.ingredients) {
+    if (ing.optional) continue
+    const g = GROUPS.find(([, re]) => re.test(norm(ing.name)))?.[0]
+    if (g === 'verdura' && ing.unit === 'ud' && (ing.qty ?? 1) < 0.5) continue
+    if (g) out.add(g)
+  }
+  return out
+}
+
+/** Comidas y cenas de la semana con cada cosa, y días con fruta y verdura. Lo de casa y lo libre no se sabe. */
+export function weekMix(plan: MealPlan, recipes: Map<string, Recipe>) {
+  const m = { pescado: 0, legumbre: 0, roja: 0, embutido: 0, fruta: 0, verdura: 0 }
+  for (const day of Object.values(plan.days)) {
+    const all = MEALS.map((k) => ({ k, r: day[k] ? recipes.get(day[k]!) : undefined })).filter((x) => x.r).map((x) => ({ k: x.k, g: groupsIn(x.r!) }))
+    const main = all.filter((x) => x.k === 'comida' || x.k === 'cena')
+    m.pescado += main.filter((x) => x.g.has('pescado')).length
+    m.legumbre += main.filter((x) => x.g.has('legumbre')).length
+    m.roja += main.filter((x) => x.g.has('carne roja')).length
+    m.embutido += all.filter((x) => x.g.has('embutido')).length
+    if (all.some((x) => x.g.has('fruta'))) m.fruta++
+    if (all.some((x) => x.g.has('verdura'))) m.verdura++
+  }
+  return m
+}
+
+/**
+ * Lo lejos que queda un menú de un reparto variado (0 = perfecto). Orientado por las recomendaciones de AESAN (2022):
+ * pescado al menos 3 veces por semana, más legumbre, menos carne roja y embutido, fruta y verdura a diario.
+ * Es flexible a propósito: ningún plato queda prohibido.
+ */
+function imbalance(plan: MealPlan, recipes: Map<string, Recipe>) {
+  const m = weekMix(plan, recipes)
+  const days = Object.values(plan.days).map((d) => MEALS.map((k) => (d[k] ? recipes.get(d[k]!) : undefined)))
+  const mains = days.reduce((n, d) => n + (d[1] ? 1 : 0) + (d[3] ? 1 : 0), 0)
+  // Con pocas comidas planificadas se pide en proporción.
+  const want = (n: number) => Math.min(n, Math.round((mains * n) / 7))
+  let bad = 0
+  bad += 6 * Math.max(0, want(3) - m.pescado) + 6 * Math.max(0, want(2) - m.legumbre)
+  bad += 4 * Math.max(0, m.pescado - Math.ceil(mains * 0.5)) + 4 * Math.max(0, m.roja - 2) + 4 * Math.max(0, m.embutido - 3)
+  const snack = days.some((d) => d[0] || d[2])
+  bad += (snack ? 3 : 0) * (days.length - m.fruta) + 2 * (days.length - m.verdura)
+  const times = new Map<string, number>()
+  let before = new Set<FoodGroup>()
+  for (const d of days) {
+    const ids = d.filter((r) => !!r).map((r) => r!.id)
+    bad += 10 * (ids.length - new Set(ids).size) // el mismo plato dos veces en un día
+    for (const id of ids) times.set(id, (times.get(id) ?? 0) + 1)
+    const g = d.map((r) => (r ? groupsIn(r) : new Set<FoodGroup>()))
+    if (g.filter((x) => x.has('embutido')).length > 1) bad += 4
+    if (g.filter((x) => x.has('huevo')).length > 1) bad += 2
+    const proteins = (x: Set<FoodGroup>) => (['pescado', 'carne roja', 'ave'] as const).filter((k) => x.has(k))
+    if (proteins(g[1]).some((k) => g[3].has(k))) bad += 2
+    if (proteins(g[3]).some((k) => before.has(k))) bad += 1
+    before = g[3]
+  }
+  for (const n of times.values()) bad += n > 2 ? 3 * (n - 2) : 0
+  return bad
+}
+
+/** Hace muchos menús al azar y se queda con el más variado. */
 export function generatePlan(weekStart: string, recipes: Recipe[], o: GenOptions): MealPlan {
+  const map = new Map(recipes.map((r) => [r.id, r]))
+  let best = randomPlan(weekStart, recipes, o), score = imbalance(best, map)
+  for (let k = 0; k < 400 && score > 0; k++) {
+    const p = randomPlan(weekStart, recipes, o), v = imbalance(p, map)
+    if (v < score) { best = p; score = v }
+  }
+  return best
+}
+
+function randomPlan(weekStart: string, recipes: Recipe[], o: GenOptions): MealPlan {
   const days: MealPlan['days'] = {}
   const used = new Map<Meal, Set<string>>()
   // Comidas libres: cena del viernes, cena del sábado, comida del sábado…
