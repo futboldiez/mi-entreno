@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate, useParams, Navigate } from 'react-router'
-import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
-import { db, type Exercise, type SetLog } from '../db'
+import { ArrowLeftRight, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react'
+import { db, type Exercise, type Session, type SetLog } from '../db'
 import { Page, List, Row, Empty, Card, Stat, Button, SectionTitle, Sheet, Stepper, Chips } from '../components/ui'
+import { ExercisePicker } from '../components/ExercisePicker'
 import { fmtDate, fmtDuration } from '../lib/dates'
 import { deleteSession, isReadaptation, useExerciseMap } from '../lib/data'
 import { fmtSet, repsLabel, weightLabel } from '../lib/sets'
@@ -35,6 +36,17 @@ export function HistoryList() {
 
 const ENERGY = ['Muy baja', 'Baja', 'Normal', 'Buena', 'Muy buena']
 
+/** Pasa las series de un entreno terminado a otro ejercicio, por si se apuntaron en uno que no era. */
+async function changeExercise(session: Session, from: string, to: string) {
+  await db.transaction('rw', db.sessions, db.sets, db.pains, async () => {
+    await db.sets.where('sessionId').equals(session.id!).filter((s) => s.exerciseId === from).modify({ exerciseId: to })
+    await db.pains.where('sessionId').equals(session.id!).filter((p) => p.exerciseId === from).modify({ exerciseId: to })
+    await db.sessions.update(session.id!, {
+      items: session.items.filter((i) => i.exerciseId !== to).map((i) => (i.exerciseId === from ? { ...i, exerciseId: to } : i)),
+    })
+  })
+}
+
 export function SessionDetail() {
   const id = Number(useParams().id)
   const nav = useNavigate()
@@ -43,6 +55,7 @@ export function SessionDetail() {
   const pains = useLiveQuery(() => db.pains.where('sessionId').equals(id).toArray(), [id])
   const exMap = useExerciseMap()
   const [editing, setEditing] = useState<SetLog | null>(null)
+  const [picker, setPicker] = useState<{ from?: string } | null>(null)
   // Qué peso usar la próxima vez, solo si este es el último entreno con ese ejercicio.
   const next = useLiveQuery(async () => {
     const out = new Map<string, Suggestion>()
@@ -63,6 +76,19 @@ export function SessionDetail() {
   const order: string[] = []
   for (const it of session.items) if (!order.includes(it.exerciseId)) order.push(it.exerciseId)
   for (const s of sets) if (!order.includes(s.exerciseId)) order.push(s.exerciseId)
+  // Serie nueva: se guarda con la hora del entreno, no con la de ahora.
+  const newSet = (exerciseId: string): SetLog => {
+    const list = sets.filter((s) => s.exerciseId === exerciseId)
+    const last = list.sort((a, b) => a.setIndex - b.setIndex).at(-1)
+    return { sessionId: id, exerciseId, setIndex: list.length, weight: last?.weight, reps: last?.reps ?? 10, rir: last?.rir ?? 2, completedAt: session.endedAt ?? session.startedAt }
+  }
+  const onPick = async (exId: string) => {
+    if (!picker || exId === picker.from) return
+    if (sets.some((s) => s.exerciseId === exId)) return alert('Ese ejercicio ya está en este entreno: añade las series ahí.')
+    if (picker.from) return changeExercise(session, picker.from, exId)
+    if (!session.items.some((i) => i.exerciseId === exId)) await db.sessions.update(id, { items: [...session.items, { exerciseId: exId, sets: 3, repMin: 8, repMax: 12 }] })
+    setEditing(newSet(exId))
+  }
   const dur = session.endedAt ? new Date(session.endedAt).getTime() - new Date(session.startedAt).getTime() : 0
 
   return (
@@ -99,12 +125,20 @@ export function SessionDetail() {
                 </button>
               ))}
             </div>
+            <div className="mt-1 flex gap-5 text-sm font-semibold text-accent">
+              <button className="flex h-11 items-center gap-1.5" onClick={() => setEditing(newSet(exId))}><Plus size={16} /> Serie</button>
+              <button className="flex h-11 items-center gap-1.5" onClick={() => setPicker({ from: exId })}><ArrowLeftRight size={16} /> Era otro ejercicio</button>
+            </div>
             {next?.get(exId)?.title && (
               <div className="mt-3 border-t border-line pt-3 text-[15px]"><span className="text-muted">Próxima vez · </span><b className={next.get(exId)!.kind === 'up' ? 'text-accent' : ''}>{next.get(exId)!.title}</b></div>
             )}
           </Card>
         )
       })}
+
+      <Button variant="secondary" full onClick={() => setPicker({})}><Plus size={18} /> Añadir ejercicio que faltó</Button>
+      <ExercisePicker open={!!picker} onClose={() => setPicker(null)} title={picker?.from ? '¿Qué ejercicio era?' : 'Añadir ejercicio'}
+        suggestedIds={picker?.from ? exMap.get(picker.from)?.alternatives ?? [] : []} onPick={onPick} />
 
       {pains.length > 0 && (
         <>
@@ -133,7 +167,8 @@ function EditSetSheet({ set, ex, siblings, onClose }: { set: SetLog; ex?: Exerci
   const [rir, setRir] = useState(set.rir)
   const save = async () => {
     if (!reps) return
-    await db.sets.update(set.id!, { weight: ex?.bodyweight ? undefined : weight, reps, rir })
+    const v = { weight: ex?.bodyweight ? undefined : weight, reps, rir }
+    await (set.id ? db.sets.update(set.id, v) : db.sets.add({ ...set, ...v }))
     onClose()
   }
   const remove = async () => {
@@ -150,8 +185,8 @@ function EditSetSheet({ set, ex, siblings, onClose }: { set: SetLog; ex?: Exerci
         {ex && <Stepper label={repsLabel(ex)} value={reps} onChange={setReps} />}
       </div>
       <Chips value={rir} onChange={setRir} options={[0, 1, 2, 3, 4].map((v) => ({ value: v, label: v === 4 ? 'RIR 4+' : `RIR ${v}` }))} size="sm" />
-      <Button full size="lg" disabled={!reps} onClick={save}>Guardar corrección</Button>
-      <Button full variant="danger" onClick={remove}><Trash2 size={18} /> Borrar serie</Button>
+      <Button full size="lg" disabled={!reps} onClick={save}>{set.id ? 'Guardar corrección' : 'Guardar serie'}</Button>
+      {set.id && <Button full variant="danger" onClick={remove}><Trash2 size={18} /> Borrar serie</Button>}
     </Sheet>
   )
 }

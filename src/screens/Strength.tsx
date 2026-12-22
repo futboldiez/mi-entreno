@@ -121,7 +121,7 @@ export function StrengthScreen() {
                   ) : (
                     <div className="mt-0.5 text-muted">
                       {!bw ? 'Registra tu peso para poder calcular el nivel.'
-                        : hasStandard(sel.key) ? 'Sin dato: en los últimos 90 días no hay series con peso de un ejercicio con tabla de referencia para este músculo.'
+                        : hasStandard(sel.key) ? 'Sin dato: en los últimos 90 días no hay series con peso de un ejercicio con tabla de referencia para este músculo. Solo sirven las de hasta 15 repeticiones, sumando las que te quedaban en reserva.'
                         : 'No hay tabla de referencia para este músculo.'}
                     </div>
                   )}

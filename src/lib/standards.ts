@@ -19,6 +19,7 @@ export const STANDARDS: Record<string, { male: number[]; female: number[] }> = {
   'remo-sentado-polea': { male: [0.50, 0.75, 1.00, 1.50, 1.75], female: [0.35, 0.50, 0.75, 1.00, 1.30] },
   'elevaciones-laterales': { male: [0.05, 0.10, 0.20, 0.30, 0.45], female: [0.05, 0.10, 0.15, 0.20, 0.30] },
   'elevaciones-laterales-polea': { male: [0.05, 0.10, 0.20, 0.35, 0.50], female: [0.05, 0.10, 0.15, 0.25, 0.40] },
+  'elevaciones-laterales-maquina': { male: [0.30, 0.50, 0.75, 1.10, 1.45], female: [0.15, 0.25, 0.40, 0.60, 0.85] },
   'pajaros-mancuernas': { male: [0.05, 0.10, 0.20, 0.35, 0.55], female: [0.05, 0.10, 0.15, 0.25, 0.35] },
   'face-pull': { male: [0.20, 0.35, 0.60, 0.90, 1.25], female: [0.15, 0.30, 0.50, 0.75, 1.05] },
   'curl-polea': { male: [0.25, 0.40, 0.65, 0.95, 1.30], female: [0.10, 0.25, 0.40, 0.60, 0.85] },
