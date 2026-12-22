@@ -5,9 +5,10 @@ import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { db, type Exercise, type SetLog } from '../db'
 import { Page, List, Row, Empty, Card, Stat, Button, SectionTitle, Sheet, Stepper, Chips } from '../components/ui'
 import { fmtDate, fmtDuration } from '../lib/dates'
-import { deleteSession, useExerciseMap } from '../lib/data'
+import { deleteSession, isReadaptation, useExerciseMap } from '../lib/data'
 import { fmtSet, repsLabel, weightLabel } from '../lib/sets'
 import { TREND_LABEL } from '../lib/pain'
+import { adviseFor, type Suggestion } from '../lib/progression'
 
 export function HistoryList() {
   const nav = useNavigate()
@@ -42,6 +43,19 @@ export function SessionDetail() {
   const pains = useLiveQuery(() => db.pains.where('sessionId').equals(id).toArray(), [id])
   const exMap = useExerciseMap()
   const [editing, setEditing] = useState<SetLog | null>(null)
+  // Qué peso usar la próxima vez, solo si este es el último entreno con ese ejercicio.
+  const next = useLiveQuery(async () => {
+    const out = new Map<string, Suggestion>()
+    if (!session || session.status !== 'done' || session.deload || !exMap) return out
+    const profile = await db.profile.get('me')
+    await Promise.all(session.items.map(async (it) => {
+      const ex = exMap.get(it.exerciseId)
+      if (!ex || ex.bodyweight) return
+      const a = await adviseFor(ex, it, { readaptation: isReadaptation(profile?.readaptationUntil), deload: false })
+      if (a.last?.sessionId === id) out.set(it.exerciseId, a.sug)
+    }))
+    return out
+  }, [session, exMap, id])
   if (session === undefined || !sets || !exMap || !pains) return null
   if (session === null) return <Navigate to="/history" replace />
   if (session.status === 'active') return <Navigate to={`/session/${id}`} replace />
@@ -85,6 +99,9 @@ export function SessionDetail() {
                 </button>
               ))}
             </div>
+            {next?.get(exId)?.title && (
+              <div className="mt-3 border-t border-line pt-3 text-[15px]"><span className="text-muted">Próxima vez · </span><b className={next.get(exId)!.kind === 'up' ? 'text-accent' : ''}>{next.get(exId)!.title}</b></div>
+            )}
           </Card>
         )
       })}

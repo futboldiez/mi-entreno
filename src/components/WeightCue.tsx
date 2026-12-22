@@ -23,12 +23,15 @@ export function WeightCue({ sug }: { sug: Suggestion }) {
 }
 
 /** Marca breve junto al nombre del ejercicio. */
-export function CueBadge({ sug }: { sug: Suggestion | undefined }) {
-  if (sug?.weight === undefined || (sug.kind !== 'up' && sug.kind !== 'down')) return null
-  const Icon = ICON[sug.kind]
+export function CueBadge({ sug, always }: { sug: Suggestion | undefined; /** También si el peso no cambia. */ always?: boolean }) {
+  if (!sug) return null
+  const changes = sug.kind === 'up' || sug.kind === 'down'
+  if (always && sug.use === undefined) return <span className="shrink-0 text-[13px] text-muted">{sug.kind === 'first' ? 'Primera vez' : 'Sin peso apuntado'}</span>
+  if (sug.use === undefined || (!always && !changes)) return null
+  const Icon = ICON[sug.kind as keyof typeof ICON] ?? Equal
   return (
     <span className={`tabular inline-flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1 text-[13px] font-semibold ${sug.kind === 'up' ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'}`}
-      aria-label={sug.title}><Icon size={14} strokeWidth={2.6} />{fmtNum(sug.weight, 2)} kg</span>
+      aria-label={sug.title}><Icon size={14} strokeWidth={2.6} />{sug.range ? `${fmtNum(sug.range[0], 2)}–${fmtNum(sug.range[1], 2)}` : fmtNum(sug.use, 2)} kg</span>
   )
 }
 

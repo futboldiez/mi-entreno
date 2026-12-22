@@ -63,6 +63,10 @@ export interface Suggestion {
   title?: string
   /** Peso propuesto para hoy, si cambia. */
   weight?: number
+  /** Peso con el que hacerlo, cambie o no. Sin él: primera vez o ejercicio sin carga. */
+  use?: number
+  /** Si la última vez usó pesos distintos entre series y hoy se repiten: menor y mayor. */
+  range?: [number, number]
 }
 
 const kg = (n: number) => `${fmtNum(n, 2)} kg`
@@ -92,7 +96,13 @@ function short(r: LastResult, item: PlanItem) {
   return r.sets.length > 0 && r.sets.filter((s) => s.reps < min).length >= r.sets.length / 2
 }
 
-export function suggest(opts: {
+export function suggest(opts: SuggestInput): Suggestion {
+  const s = decide(opts)
+  const use = s.weight ?? (s.kind === 'first' ? undefined : hardest(opts.ex, opts.last))
+  return use === undefined ? s : { ...s, use }
+}
+
+interface SuggestInput {
   ex: Exercise
   item: PlanItem
   targetSets: number
@@ -102,7 +112,9 @@ export function suggest(opts: {
   readaptation: boolean
   deload?: boolean
   step?: number
-}): Suggestion {
+}
+
+function decide(opts: SuggestInput): Suggestion {
   const { ex, item, targetSets, last, prev, pain, readaptation, deload } = opts
   const step = opts.step ?? defaultStep(ex)
   const top = hardest(ex, last)
@@ -113,7 +125,8 @@ export function suggest(opts: {
       text: `Hoy toca recuperar: termina cada serie con 4 o más repeticiones de margen${top !== undefined && w !== top ? ` (sueles usar ${kg(top)})` : ''}.${pain ? ` Tienes una molestia reciente (${pain.location}): si este ejercicio la reproduce, sustitúyelo.` : ''}` }
   }
   if (pain) {
-    return { kind: 'pain', title: 'No subas peso', text: `Molestia reciente (${pain.location}, ${pain.intensity}/10). Mantén o reduce, y sustituye el ejercicio si la reproduce.` }
+    return { kind: 'pain', title: top === undefined ? 'No subas peso' : ex.assisted ? `No bajes de ${kg(top)} de asistencia` : `No pases de ${kg(top)}`,
+      text: `Molestia reciente (${pain.location}, ${pain.intensity}/10). Mantén o reduce, y sustituye el ejercicio si la reproduce.` }
   }
   if (!last) {
     return { kind: 'first', text: ex.bodyweight
@@ -148,9 +161,12 @@ export function suggest(opts: {
       text: `Llevas dos sesiones sin llegar a ${minReps(last, item)} ${unit} con ${kg(top)}. Baja un poco, completa el rango y vuelve a subir.` }
   }
 
+  const ws = weightsOf(ex, last)
+  const same = top === undefined ? 'Mismo peso' : ws.every((w) => w === top) ? `Mismo peso: ${kg(top)}` : `Mismos pesos: ${kg(Math.min(...ws))} a ${kg(Math.max(...ws))}`
   return {
     kind: 'hold',
-    title: ex.bodyweight ? undefined : 'Mismo peso',
+    title: ex.bodyweight ? undefined : same,
+    range: ws.some((w) => w !== top) ? [Math.min(...ws), Math.max(...ws)] : undefined,
     text: `Intenta sumar ${ex.unit === 'seconds' ? 'unos segundos' : '1 repetición'} en alguna serie. ${ex.bodyweight ? 'Objetivo' : 'Para subir'}: ${required}×${item.repMax}.${toFailure ? ' La última vez llegaste al fallo en alguna serie: no hace falta.' : ''}`,
   }
 }

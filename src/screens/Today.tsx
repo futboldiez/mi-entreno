@@ -40,17 +40,22 @@ export default function Today() {
   const weekCheckin = useLiveQuery(async () => (await db.checkins.where('weekStart').equals(startOfWeek(today)).count()) > 0, [today])
 
   const deload = useDeload()
-  // Ejercicios de hoy en los que cambia el peso.
-  const changes = useLiveQuery(async () => {
+  const [allWeights, setAllWeights] = useState(false)
+  // Con qué peso hacer hoy cada ejercicio con carga.
+  const weightsToday = useLiveQuery(async () => {
     const [p, r] = await Promise.all([db.profile.get('me'), db.routines.where('active').equals(1).first()])
     const day = p && r && daysInWeek(r.days, today, p.weekMoves).find((d) => d.weekday === wd)
-    if (!day || !exMap || isDeloadWeek(p, today)) return []
+    if (!day || !exMap) return []
+    const deload = isDeloadWeek(p, today)
     const all = await Promise.all(day.items.map(async (it) => {
       const ex = exMap.get(it.exerciseId)
-      return ex && { name: ex.name, sug: (await adviseFor(ex, it, { readaptation: isReadaptation(p.readaptationUntil, today), deload: false })).sug }
+      return ex && !ex.bodyweight && { name: ex.name, sug: (await adviseFor(ex, it, { readaptation: isReadaptation(p.readaptationUntil, today), deload })).sug }
     }))
-    return all.filter((x) => !!x && x.sug.weight !== undefined && (x.sug.kind === 'up' || x.sug.kind === 'down')) as { name: string; sug: Awaited<ReturnType<typeof adviseFor>>['sug'] }[]
+    return all.filter((x) => !!x)
   }, [exMap, today, wd])
+  const changes = weightsToday?.filter((x) => x.sug.use !== undefined && (x.sug.kind === 'up' || x.sug.kind === 'down')) ?? []
+  const known = !!weightsToday?.some((x) => x.sug.use !== undefined)
+  const shown = allWeights ? weightsToday ?? [] : changes
 
   if (!profile || !exMap || !weekSessions || !todayActs) return null
 
@@ -131,12 +136,13 @@ export default function Today() {
               <div className="mt-2 text-[15px] text-muted">
                 {todayDay.items.length} ejercicios · ≈ {estimateMinutes(isDeloadWeek(profile, today) ? deloadItems(todayDay.items) : todayDay.items, exMap, readapt)} min
               </div>
-              {!doneToday && !!changes?.length && (
+              {!doneToday && known && (
                 <div className="mt-4 rounded-2xl bg-surface-2 px-3.5 py-3">
-                  <div className="text-[13px] text-muted">{changes.length === 1 ? 'Hoy cambia el peso en un ejercicio' : `Hoy cambia el peso en ${changes.length} ejercicios`}</div>
-                  {changes.map((c) => (
-                    <div key={c.name} className="mt-2 flex items-center gap-2 text-[15px]"><span className="min-w-0 flex-1 truncate font-medium">{c.name}</span><CueBadge sug={c.sug} /></div>
+                  <div className="text-[13px] text-muted">{changes.length === 0 ? (isDeloadWeek(profile, today) ? 'Descarga: pesos más ligeros' : 'Hoy no cambia ningún peso') : changes.length === 1 ? 'Hoy cambia el peso en un ejercicio' : `Hoy cambia el peso en ${changes.length} ejercicios`}</div>
+                  {shown.map((c) => (
+                    <div key={c.name} className="mt-2 flex items-center gap-2 text-[15px]"><span className="min-w-0 flex-1 truncate font-medium">{c.name}</span><CueBadge sug={c.sug} always /></div>
                   ))}
+                  <button className="-mb-1 flex h-11 w-full items-center text-sm font-semibold text-accent" aria-expanded={allWeights} onClick={() => setAllWeights(!allWeights)}>{allWeights ? 'Ver menos' : 'Ver todos los pesos de hoy'}</button>
                 </div>
               )}
               {weekStrip}
