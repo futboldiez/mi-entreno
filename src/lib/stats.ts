@@ -80,7 +80,7 @@ export interface StrengthRow {
 }
 
 export function strengthRows(sessions: Session[], sets: SetLog[], exMap: Map<string, Exercise>, from?: string, to?: string, metric: StrengthMetric = 'top'): StrengthRow[] {
-  const sMap = new Map(sessions.filter((s) => s.status === 'done').map((s) => [s.id!, s]))
+  const sMap = new Map(sessions.filter((s) => !s.deload && s.status === 'done').map((s) => [s.id!, s]))
   const by = new Map<string, Map<number, SetLog[]>>()
   for (const st of sets) {
     const ses = sMap.get(st.sessionId)

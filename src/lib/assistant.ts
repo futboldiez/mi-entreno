@@ -5,7 +5,8 @@ import { allowedRecipes } from './food'
 import { professionalAdvice } from './pain'
 import { stageReadiness, stageInfo } from './cardio'
 import { estimateMinutes, isReadaptation } from './data'
-import { suggest, targetSetsFor, type LastResult, type Suggestion } from './progression'
+import { comparable, planOf, suggest, targetSetsFor, type LastResult, type Suggestion } from './progression'
+import { deloadItems, deloadStatus, isDeloadWeek } from './deload'
 import { topValue } from './stats'
 import type { ReportData } from './report'
 import type { LearnKey } from './learn'
@@ -45,10 +46,12 @@ export interface Insight {
   proposal?: Proposal
 }
 
-interface Hist { sessionId: number; date: string; sets: SetLog[] }
+type Hist = LastResult
+type StrengthData = Pick<ReportData, 'sessions' | 'sets' | 'exMap'>
 
-function historyByExercise(d: ReportData) {
-  const done = new Map(d.sessions.filter((s) => s.status === 'done').map((s) => [s.id!, s]))
+/** Sin las semanas de descarga: bajar a propósito no es perder fuerza. */
+function historyByExercise(d: StrengthData) {
+  const done = new Map(d.sessions.filter((s) => s.status === 'done' && !s.deload).map((s) => [s.id!, s]))
   const map = new Map<string, Map<number, SetLog[]>>()
   for (const st of d.sets) {
     if (!done.has(st.sessionId)) continue
@@ -58,7 +61,7 @@ function historyByExercise(d: ReportData) {
   }
   const out = new Map<string, Hist[]>()
   for (const [ex, m] of map) {
-    out.set(ex, [...m].map(([sid, sets]) => ({ sessionId: sid, date: done.get(sid)!.date, sets: sets.sort((a, b) => a.setIndex - b.setIndex) }))
+    out.set(ex, [...m].map(([sid, sets]) => ({ sessionId: sid, date: done.get(sid)!.date, plan: planOf(done.get(sid)!, ex), sets: sets.sort((a, b) => a.setIndex - b.setIndex) }))
       .sort((a, b) => a.date.localeCompare(b.date) || a.sessionId - b.sessionId))
   }
   return out
@@ -72,14 +75,18 @@ export type TrendKind = 'up' | 'flat' | 'down' | 'few'
 export interface Trend { exerciseId: string; kind: TrendKind; recent: Hist[]; tops: number[]; reps: number[]; unit: string }
 
 /** Compara las últimas 3–4 sesiones de cada ejercicio (en las últimas 10 semanas). */
-export function trends(d: ReportData, today: string): Trend[] {
+export function trends(d: StrengthData, today: string): Trend[] {
   const out: Trend[] = []
   for (const [exId, hist] of historyByExercise(d)) {
     const ex = d.exMap.get(exId)
-    const recent = hist.filter((h) => h.date >= addDays(today, -70)).slice(-4)
+    // Solo sesiones con el mismo rango que la última: 15–20 y 12–15 no se hacen con el mismo peso.
+    const plan = hist.at(-1)!.plan
+    const recent = hist.filter((h) => h.date >= addDays(today, -70) && h.plan?.repMin === plan?.repMin && h.plan?.repMax === plan?.repMax).slice(-4)
+    // Mismo número de series en todas: hacer menos a propósito no es rendir menos.
+    const n = Math.min(...recent.map((h) => h.sets.length))
     const unit = unitOf(ex, hist)
     const tops = recent.map((h) => topValue(ex, h.sets) ?? 0)
-    const reps = recent.map((h) => sumReps(h.sets))
+    const reps = recent.map((h) => sumReps(h.sets.slice(0, n)))
     let kind: TrendKind = 'few'
     if (recent.length >= 3) {
       const inv = !!ex?.assisted && unit === 'kg'
@@ -92,11 +99,6 @@ export function trends(d: ReportData, today: string): Trend[] {
     out.push({ exerciseId: exId, kind, recent, tops, reps, unit })
   }
   return out
-}
-
-function lastResultSync(hist: Hist[] | undefined): LastResult | undefined {
-  const h = hist?.at(-1)
-  return h ? { date: h.date, sessionId: h.sessionId, sets: h.sets } : undefined
 }
 
 function blockingPainSync(d: ReportData, exerciseId: string, today: string) {
@@ -118,13 +120,14 @@ export function nextSession(d: AssistantData, today: string): NextPlan | undefin
     const doneToday = d.sessions.some((s) => s.date === date && s.dayKey === day.key && s.status === 'done')
     if (doneToday) continue
     const readapt = isReadaptation(d.profile.readaptationUntil, date)
+    const deload = isDeloadWeek(d.profile, date)
     return {
       day, date,
-      items: day.items.map((item) => {
+      items: (deload ? deloadItems(day.items) : day.items).map((item) => {
         const ex = d.exMap.get(item.exerciseId)
-        const last = lastResultSync(hist.get(item.exerciseId))
+        const { last, prev } = comparable(hist.get(item.exerciseId) ?? [], item)
         const s = ex
-          ? suggest({ ex, item, targetSets: targetSetsFor(item.sets, readapt), last, pain: blockingPainSync(d, item.exerciseId, today), readaptation: readapt })
+          ? suggest({ ex, item, targetSets: targetSetsFor(item.sets, readapt), last, prev, deload, step: d.profile.weightSteps?.[item.exerciseId], pain: blockingPainSync(d, item.exerciseId, today), readaptation: readapt })
           : { kind: 'first' as const, text: '' }
         return { item, ex, s, last }
       }),
@@ -214,7 +217,7 @@ export function analyze(d: AssistantData, today: string): Insight[] {
     out.push({ id: 'tendencia', area: 'fuerza', tone: up.length >= enough.length / 2 ? 'good' : 'neutral', title: 'Tendencia de rendimiento',
       facts: [
         `${enough.length} ejercicios con 3 o más sesiones recientes: ${up.length} mejoran, ${enough.filter((t) => t.kind === 'flat').length} se mantienen y ${enough.filter((t) => t.kind === 'down').length} bajan.`,
-        ...up.slice(0, 4).map((t) => `${d.exMap.get(t.exerciseId)?.name}: ${fmtNum(t.tops[0])} → ${fmtNum(t.tops.at(-1))} ${t.unit} (${t.reps[0]} → ${t.reps.at(-1)} reps totales)`),
+        ...up.slice(0, 4).map((t) => `${d.exMap.get(t.exerciseId)?.name}: ${fmtNum(t.tops[0])} → ${fmtNum(t.tops.at(-1))} ${t.unit} (${t.reps[0]} → ${t.reps.at(-1)} reps)`),
       ],
       estimate: readapt ? 'Estás en readaptación: lo importante ahora es la técnica y la constancia, no subir cargas.' : undefined,
       learn: 'sobrecarga' })
@@ -225,7 +228,7 @@ export function analyze(d: AssistantData, today: string): Insight[] {
     const name = ex?.name ?? t.exerciseId
     const facts = [
       `Últimas ${t.recent.length} sesiones (${fmtDate(t.recent[0].date, false)} – ${fmtDate(t.recent.at(-1)!.date, false)}): ${t.tops.map((v) => fmtNum(v)).join(' → ')} ${t.unit}${ex?.assisted && t.unit === 'kg' ? ' de asistencia' : ''}.`,
-      `Repeticiones totales: ${t.reps.join(' → ')}.`,
+      `Repeticiones, con las mismas series: ${t.reps.join(' → ')}.`,
     ]
     const causes: string[] = []
     const rirs = t.recent.slice(-2).flatMap((h) => h.sets.map((s) => s.rir)).filter((x): x is number => x !== undefined)
@@ -267,6 +270,14 @@ export function analyze(d: AssistantData, today: string): Insight[] {
     out.push({ id: `estanca-${t.exerciseId}`, area: 'fuerza', tone: t.kind === 'down' ? 'warn' : 'neutral',
       title: `${name}: ${t.kind === 'down' ? 'rendimiento a la baja' : 'sin mejora reciente'}`,
       facts, estimate: `Posibles causas: ${causes.join('; ')}.`, suggestion, why, learn: t.kind === 'down' ? 'descarga' : 'estancamiento' })
+  }
+
+  // ── Semana de descarga ──
+  const dl = deloadStatus(d, tr, today)
+  if (dl.state === 'due') {
+    out.push({ id: 'descarga', area: 'recuperacion', tone: 'warn', title: 'Toca semana de descarga', facts: dl.reasons,
+      suggestion: 'Actívala en Hoy: los mismos ejercicios con la mitad de series, un 10 % menos de peso y lejos del fallo.',
+      why: 'Una semana suave deja bajar la fatiga sin perder lo ganado. Es una orientación: tú decides.', learn: 'descarga' })
   }
 
   // ── Recuperación ──

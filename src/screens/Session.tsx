@@ -10,7 +10,8 @@ import { RestTimerBar, unlockAudio, useRestTimer } from '../components/RestTimer
 import { Sortable, moved } from '../components/Sortable'
 import { WorkTimer } from '../components/WorkTimer'
 import { useExerciseMap, deleteSession } from '../lib/data'
-import { blockingPain, lastResult, suggest, targetSetsFor } from '../lib/progression'
+import { adviseFor, targetSetsFor, type Suggestion } from '../lib/progression'
+import { CueBadge, StepSelect, WeightCue } from '../components/WeightCue'
 import { fmtSet, fmtSetsCompact, fmtTarget, repsLabel, weightLabel, fmtRest } from '../lib/sets'
 import { fmtDate, fmtDuration, nowIso } from '../lib/dates'
 import { enviarALifeOS } from '../lib/lifeos'
@@ -34,6 +35,17 @@ export default function SessionScreen() {
     const t = setInterval(() => tick((x) => x + 1), 30000)
     return () => clearInterval(t)
   }, [])
+
+  // Qué toca hoy en cada ejercicio, para verlo sin abrirlo.
+  const cues = useLiveQuery(async () => {
+    const out = new Map<string, Suggestion>()
+    if (!session || !exMap) return out
+    await Promise.all(session.items.map(async (it) => {
+      const ex = exMap.get(it.exerciseId)
+      if (ex) out.set(it.exerciseId, (await adviseFor(ex, it, { sessionId: id, readaptation: session.readaptation, deload: !!session.deload })).sug)
+    }))
+    return out
+  }, [session, exMap, id])
 
   const byEx = useMemo(() => {
     const m = new Map<string, SetLog[]>()
@@ -77,6 +89,7 @@ export default function SessionScreen() {
         {session.readaptation && (
           <Banner tone="accent">Readaptación: máximo 2 series, 3–4 RIR, técnica primero.</Banner>
         )}
+        {session.deload && <Banner tone="accent"><b>Semana de descarga.</b> Mitad de series, un 10 % menos de peso y lejos del fallo.</Banner>}
         {session.items.length === 0 && <Banner>Sesión libre: añade los ejercicios que vayas haciendo.</Banner>}
 
         {session.items.map((item, idx) => {
@@ -99,6 +112,7 @@ export default function SessionScreen() {
                     {item.originalId && ' · sustituido'}
                   </span>
                 </span>
+                {!isOpen && !complete && <CueBadge sug={cues?.get(item.exerciseId)} />}
                 <ChevronDown size={20} className={`shrink-0 text-muted transition-transform duration-200 ease-[var(--ease-out)] ${isOpen ? 'rotate-180' : ''}`} />
               </button>
               {isOpen && (
@@ -110,6 +124,7 @@ export default function SessionScreen() {
                   done={done}
                   sessionId={id}
                   readaptation={session.readaptation}
+                  deload={!!session.deload}
                   onComplete={() => advance(idx)}
                   onSets={(n) => updateItems(session.items.map((it, i) => (i === idx ? { ...it, sets: n, setsMax: undefined } : it)))}
                   onSwap={() => setPicker({ mode: 'swap', idx })}
@@ -205,15 +220,12 @@ function OrderList({ items, name, done, onChange }: { items: SessionItem[]; name
   )
 }
 
-function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onComplete, onSets, onSwap, onPain, onInfo, onRemove }: {
-  ex: Exercise; item: SessionItem; target: number; done: SetLog[]; sessionId: number; readaptation: boolean
+function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, deload, onComplete, onSets, onSwap, onPain, onInfo, onRemove }: {
+  ex: Exercise; item: SessionItem; target: number; done: SetLog[]; sessionId: number; readaptation: boolean; deload: boolean
   onComplete: () => void; onSets: (n: number) => void; onSwap: () => void; onPain: () => void; onInfo: () => void; onRemove: () => void
 }) {
   const timer = useRestTimer()
-  const info = useLiveQuery(async () => ({
-    last: await lastResult(ex.id, sessionId),
-    pain: await blockingPain(ex.id),
-  }), [ex.id, sessionId])
+  const info = useLiveQuery(() => adviseFor(ex, item, { sessionId, readaptation, deload }), [ex, item, sessionId, readaptation, deload])
 
   const nextIdx = done.length
   const prevSet = done.at(-1)
@@ -228,16 +240,15 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
   // Rellena con la serie anterior de hoy o con la última sesión.
   useEffect(() => {
     if (touched || info === undefined) return
-    setWeight(prevSet?.weight ?? lastSameSet?.weight)
-    setReps(prevSet?.reps ?? lastSameSet?.reps ?? item.repMin)
+    // Si hoy cambia el peso, entra ya puesto y se empieza desde el mínimo de repeticiones.
+    const change = info.sug.weight
+    setWeight(prevSet?.weight ?? change ?? lastSameSet?.weight)
+    setReps(prevSet?.reps ?? (change === undefined && !deload ? lastSameSet?.reps : undefined) ?? item.repMin)
     // En los ejercicios de tiempo no se pide RIR.
-    setRir(timed ? undefined : prevSet?.rir ?? (readaptation ? 3 : 2))
-  }, [info, prevSet, lastSameSet, item.repMin, readaptation, touched, timed])
+    setRir(timed ? undefined : prevSet?.rir ?? (deload ? 4 : readaptation ? 3 : 2))
+  }, [info, prevSet, lastSameSet, item.repMin, readaptation, deload, touched, timed])
 
   if (info === undefined) return <div className="h-40" />
-
-  const sug = suggest({ ex, item, targetSets: target, last: info.last, pain: info.pain, readaptation })
-  const sugTone = sug.kind === 'pain' ? 'warn' : sug.kind === 'up' ? 'accent' : 'info'
 
   const save = async (reps: number | undefined) => {
     if (reps === undefined || reps <= 0) return
@@ -264,6 +275,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
 
   return (
     <div className="mt-4 space-y-4">
+      <WeightCue sug={info.sug} />
       <div className="rounded-2xl bg-surface-2 p-3 text-sm">
         <div className="text-muted">
           {info.last ? <>Última vez · {fmtDate(info.last.date)}</> : 'Sin registros anteriores'}
@@ -278,8 +290,8 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
           <button aria-label="Una serie más" className="press grid size-11 place-items-center rounded-xl text-muted disabled:opacity-30"
             disabled={readaptation && target >= 2} onClick={() => onSets(target + 1)}><Plus size={18} /></button>
         </div>
+        {!ex.bodyweight && <StepSelect exerciseId={ex.id} value={info.step} />}
       </div>
-      <Banner tone={sugTone}>{sug.text}</Banner>
       {item.note && !readaptation && <p className="px-1 text-sm font-semibold text-accent">{item.note}</p>}
 
       {done.length > 0 && (
@@ -302,7 +314,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
 
       <div className="flex gap-2">
         {!ex.bodyweight && (
-          <Stepper label={weightLabel(ex)} value={weight} decimals={2} step={ex.kind === 'compound' ? 2.5 : 1}
+          <Stepper label={weightLabel(ex)} value={weight} decimals={2} step={info.step}
             onChange={(v) => { setTouched(true); setWeight(v) }} />
         )}
         <Stepper label={repsLabel(ex)} value={reps} step={timed ? 5 : 1} onChange={(v) => { setTouched(true); setReps(v) }} />

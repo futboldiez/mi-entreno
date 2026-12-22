@@ -68,6 +68,8 @@ export interface Session {
   endedAt?: string
   status: 'active' | 'done'
   readaptation: boolean
+  /** Entreno de una semana de descarga: no cuenta para la progresión. */
+  deload?: boolean
   items: SessionItem[]
   energy?: number // 1–5
   difficulty?: number // 1–10
@@ -143,6 +145,12 @@ export interface Profile {
   dismissedProposals?: string[]
   /** Días cambiados solo esta semana. */
   weekMoves?: WeekMoves
+  /** Lunes de las semanas de descarga. */
+  deloads?: string[]
+  /** No volver a proponer la descarga hasta esta fecha. */
+  deloadSnooze?: string
+  /** Salto de peso de cada ejercicio (kg), si no vale el de serie. */
+  weightSteps?: Record<string, number>
 }
 
 /** Entrenos movidos de día en una semana concreta: clave del día de rutina → día de la semana. */

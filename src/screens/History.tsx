@@ -60,6 +60,7 @@ export function SessionDetail() {
           <Stat label="Dificultad" value={session.difficulty ? `${session.difficulty}/10` : '—'} />
         </div>
         {session.notes && <p className="mt-3 whitespace-pre-wrap text-sm text-muted">{session.notes}</p>}
+        {session.deload && <p className="mt-2 text-xs text-muted">Semana de descarga: no cuenta para la progresión.</p>}
         {session.readaptation && <p className="mt-2 text-xs text-muted">Sesión de readaptación</p>}
       </Card>
 

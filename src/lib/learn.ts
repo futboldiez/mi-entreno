@@ -35,7 +35,7 @@ export const LEARN: Record<LearnKey, { title: string; text: string[] }> = {
   descarga: {
     title: 'Descarga',
     text: [
-      'Una semana (o unas sesiones) con algo menos de carga o de series, para recuperar. Por ejemplo, un 10 % menos de peso o una serie menos.',
+      'Una semana más suave para recuperar: los mismos ejercicios con la mitad de series, un 10 % menos de peso y lejos del fallo.',
       'Se usa cuando la fatiga se acumula: el rendimiento baja, duermes peor o todo cuesta más de lo normal.',
     ],
   },

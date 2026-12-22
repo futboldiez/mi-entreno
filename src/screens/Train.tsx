@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Play, Plus, History, BookOpen, Pencil, HelpCircle, CalendarDays } from 'lucide-react'
+import { Play, Plus, History, BookOpen, Pencil, HelpCircle, CalendarDays, Feather } from 'lucide-react'
 import { Page, Card, Button, SectionTitle, List, Row, Banner } from '../components/ui'
 import { estimateMinutes, isReadaptation, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile } from '../lib/data'
 import { weekdayName, todayStr } from '../lib/dates'
@@ -9,10 +9,14 @@ import { targetSetsFor } from '../lib/progression'
 import { TrainTabs } from '../components/TrainTabs'
 import { WeekPlanner } from '../components/WeekPlanner'
 import { daysInWeek } from '../lib/routine'
+import { DeloadSheet, useDeload } from '../components/Deload'
+import { deloadItems, isDeloadWeek } from '../lib/deload'
 
 export default function Train() {
   const nav = useNavigate()
   const [planning, setPlanning] = useState(false)
+  const [deloading, setDeloading] = useState(false)
+  const deload = useDeload()
   const routine = useActiveRoutine()
   const exMap = useExerciseMap()
   const profile = useProfile()
@@ -42,7 +46,8 @@ export default function Train() {
       <Button variant="secondary" full onClick={() => setPlanning(true)}><CalendarDays size={18} /> Cambiar de día</Button>
       {daysInWeek(routine.days, todayStr(), profile.weekMoves).map((day) => {
         const usual = routine.days.find((d) => d.key === day.key)!.weekday
-        const min = estimateMinutes(day.items, exMap, readapt)
+        const items = isDeloadWeek(profile, todayStr()) ? deloadItems(day.items) : day.items
+        const min = estimateMinutes(items, exMap, readapt)
         return (
           <Card key={day.key}>
             <div className="flex items-start justify-between gap-3">
@@ -56,7 +61,7 @@ export default function Train() {
               <Button size="sm" onClick={() => go(day.key)} disabled={!!active}><Play size={16} /> Empezar</Button>
             </div>
             <div className="mt-3 space-y-1.5">
-              {day.items.map((it, i) => {
+              {items.map((it, i) => {
                 const ex = exMap.get(it.exerciseId)
                 if (!ex) return null
                 return (
@@ -74,8 +79,10 @@ export default function Train() {
       <Button variant="secondary" full onClick={() => go()} disabled={!!active}><Plus size={18} /> Sesión libre</Button>
 
       <List>
+        <Row icon={<Feather size={18} />} label="Semana de descarga" sub={deload?.state === 'active' ? 'En marcha esta semana' : deload?.state === 'planned' ? 'Prevista para la próxima' : deload?.state === 'due' ? 'Te toca' : 'Hazla cuando la necesites'} onClick={() => setDeloading(true)} />
         <Row icon={<HelpCircle size={18} />} label="Qué es el RIR y cómo progresar" onClick={() => nav('/rir')} />
       </List>
+      <DeloadSheet open={deloading} onClose={() => setDeloading(false)} status={deload} />
       <WeekPlanner open={planning} onClose={() => setPlanning(false)} />
     </Page>
   )

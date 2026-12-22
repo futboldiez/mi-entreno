@@ -1,20 +1,45 @@
 import Dexie from 'dexie'
-import { db, type Exercise, type PlanItem, type SetLog, type Pain } from '../db'
-import { addDays, localDate, todayStr } from './dates'
+import { db, type Exercise, type PlanItem, type SetLog, type Pain, type Session } from '../db'
+import { addDays, daysBetween, todayStr } from './dates'
+import { fmtNum } from './format'
 
-export interface LastResult { date: string; sessionId: number; sets: SetLog[] }
+export interface LastResult {
+  date: string
+  sessionId: number
+  sets: SetLog[]
+  /** Lo que se pedía ese día: cada sesión se juzga con su propio rango. */
+  plan?: { sets: number; repMin: number; repMax: number }
+}
 
-export async function lastResult(exerciseId: string, excludeSessionId?: number): Promise<LastResult | undefined> {
-  const all = await db.sets
-    .where('[exerciseId+completedAt]')
-    .between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey])
-    .reverse()
-    .toArray()
-  const first = all.find((s) => s.sessionId !== excludeSessionId)
-  if (!first) return undefined
-  const session = await db.sessions.get(first.sessionId)
-  const sets = all.filter((s) => s.sessionId === first.sessionId).sort((a, b) => a.setIndex - b.setIndex)
-  return { date: session?.date ?? localDate(first.completedAt), sessionId: first.sessionId, sets }
+export function targetSetsFor(sets: number, readaptation: boolean) {
+  return readaptation ? Math.min(2, sets) : sets
+}
+
+export function planOf(session: Session, exerciseId: string): LastResult['plan'] {
+  const it = session.items.find((i) => i.exerciseId === exerciseId)
+  return it && { sets: targetSetsFor(it.sets, session.readaptation), repMin: it.repMin, repMax: it.repMax }
+}
+
+/** Resultados anteriores del ejercicio, del más antiguo al más nuevo. Las semanas de descarga no cuentan. */
+async function pastResults(exerciseId: string, excludeSessionId?: number): Promise<LastResult[]> {
+  const sets = await db.sets.where('[exerciseId+completedAt]').between([exerciseId, Dexie.minKey], [exerciseId, Dexie.maxKey]).toArray()
+  const by = new Map<number, SetLog[]>()
+  for (const s of sets) if (s.sessionId !== excludeSessionId) by.set(s.sessionId, [...(by.get(s.sessionId) ?? []), s])
+  const sessions = await db.sessions.bulkGet([...by.keys()])
+  return sessions
+    .filter((s): s is Session => !!s && !s.deload)
+    .map((s) => ({ date: s.date, sessionId: s.id!, sets: by.get(s.id!)!.sort((a, b) => a.setIndex - b.setIndex), plan: planOf(s, exerciseId) }))
+    .sort((a, b) => a.date.localeCompare(b.date) || a.sessionId - b.sessionId)
+}
+
+/**
+ * Con qué sesiones se compara. Si el ejercicio sale dos días con rangos distintos (15–20 el lunes, 12–15 el jueves),
+ * cada día progresa con su propio peso; si no hay ninguna reciente con ese rango, se usa la última.
+ */
+export function comparable(hist: LastResult[], item: PlanItem): { last?: LastResult; prev?: LastResult } {
+  const same = hist.filter((h) => h.plan?.repMin === item.repMin && h.plan.repMax === item.repMax)
+  const use = same.length && daysBetween(same.at(-1)!.date, hist.at(-1)!.date) <= 21 ? same : hist
+  return { last: use.at(-1), prev: use.at(-2) }
 }
 
 /** Molestia reciente que impide recomendar subir carga en este ejercicio. */
@@ -26,20 +51,69 @@ export async function blockingPain(exerciseId: string): Promise<Pain | undefined
   )
 }
 
-export type SuggestionKind = 'first' | 'up' | 'hold' | 'pain' | 'readapt'
-export interface Suggestion { kind: SuggestionKind; text: string }
+/** Saltos de peso que se pueden elegir, según los discos o mancuernas del gimnasio. */
+export const WEIGHT_STEPS = [0.5, 1, 1.25, 2, 2.5, 4, 5, 10]
+export const defaultStep = (ex: Exercise) => (ex.kind === 'compound' ? 2.5 : 1)
+
+export type SuggestionKind = 'first' | 'up' | 'down' | 'hold' | 'pain' | 'readapt' | 'deload'
+export interface Suggestion {
+  kind: SuggestionKind
+  text: string
+  /** Titular con la cifra: «Sube a 25 kg». */
+  title?: string
+  /** Peso propuesto para hoy, si cambia. */
+  weight?: number
+}
+
+const kg = (n: number) => `${fmtNum(n, 2)} kg`
+const round = (n: number) => Math.round(n * 100) / 100
+
+function weightsOf(ex: Exercise, r: LastResult | undefined) {
+  return ex.bodyweight ? [] : (r?.sets ?? []).map((s) => s.weight).filter((w): w is number => w !== undefined && w > 0)
+}
+/** El peso más exigente de la sesión (en asistidos, la menor asistencia). */
+function hardest(ex: Exercise, r: LastResult | undefined) {
+  const ws = weightsOf(ex, r)
+  return ws.length ? (ex.assisted ? Math.min(...ws) : Math.max(...ws)) : undefined
+}
+/** Alrededor de un 10 % más fácil, en saltos que existan en el gimnasio. */
+function easier(ex: Exercise, w: number, step: number) {
+  const d = Math.max(step, Math.round((w * 0.1) / step) * step)
+  return ex.assisted ? round(w + d) : w - d > 0 ? round(w - d) : w
+}
+/** Mínimo que se pedía ese día. Con repeticiones fijas (3×8), quedarse algo corto tras subir es lo normal. */
+function minReps(r: LastResult, item: PlanItem) {
+  const { repMin, repMax } = r.plan ?? item
+  return repMin === repMax ? Math.ceil(repMin * 0.8) : repMin
+}
+/** La mitad o más de las series por debajo del mínimo. */
+function short(r: LastResult, item: PlanItem) {
+  const min = minReps(r, item)
+  return r.sets.length > 0 && r.sets.filter((s) => s.reps < min).length >= r.sets.length / 2
+}
 
 export function suggest(opts: {
   ex: Exercise
   item: PlanItem
   targetSets: number
   last?: LastResult
+  prev?: LastResult
   pain?: Pain
   readaptation: boolean
+  deload?: boolean
+  step?: number
 }): Suggestion {
-  const { ex, item, targetSets, last, pain, readaptation } = opts
+  const { ex, item, targetSets, last, prev, pain, readaptation, deload } = opts
+  const step = opts.step ?? defaultStep(ex)
+  const top = hardest(ex, last)
+  if (deload) {
+    // Si el salto mínimo es más de un 20 % del peso, basta con hacer menos series.
+    const w = top === undefined ? undefined : !ex.assisted && step > top * 0.2 ? top : easier(ex, top, step)
+    return { kind: 'deload', weight: w, title: w === undefined ? 'Descarga' : `Descarga: ${kg(w)}`,
+      text: `Hoy toca recuperar: termina cada serie con 4 o más repeticiones de margen${top !== undefined && w !== top ? ` (sueles usar ${kg(top)})` : ''}.${pain ? ` Tienes una molestia reciente (${pain.location}): si este ejercicio la reproduce, sustitúyelo.` : ''}` }
+  }
   if (pain) {
-    return { kind: 'pain', text: `Molestia reciente (${pain.location}, ${pain.intensity}/10): no subas carga. Mantén o reduce, y sustituye el ejercicio si la reproduce.` }
+    return { kind: 'pain', title: 'No subas peso', text: `Molestia reciente (${pain.location}, ${pain.intensity}/10). Mantén o reduce, y sustituye el ejercicio si la reproduce.` }
   }
   if (!last) {
     return { kind: 'first', text: ex.bodyweight
@@ -49,21 +123,44 @@ export function suggest(opts: {
   if (readaptation) {
     return { kind: 'readapt', text: 'Readaptación: carga moderada, 3–4 repeticiones en reserva, sin llegar al fallo.' }
   }
-  const done = last.sets.slice(0, targetSets)
-  const allTop = done.length >= targetSets && done.every((s) => s.reps >= item.repMax)
-  const rirOk = done.every((s) => s.rir === undefined || s.rir >= 1)
-  if (allTop && rirOk) {
-    if (ex.assisted) return { kind: 'up', text: 'Completaste el rango máximo en todas las series: reduce un poco la asistencia y vuelve al mínimo del rango.' }
-    if (ex.bodyweight) return { kind: 'up', text: 'Rango completado con control: mantén la técnica; puedes pasar a una variante algo más difícil.' }
-    return { kind: 'up', text: 'Rango máximo en todas las series con RIR adecuado: sube ligeramente la carga (el menor incremento disponible) y vuelve al mínimo del rango.' }
+
+  const required = last.plan?.sets ?? targetSets
+  const unit = ex.unit === 'seconds' ? 'segundos' : 'repeticiones'
+  const done = last.sets.slice(0, required)
+  const allTop = done.length >= required && done.every((s) => s.reps >= item.repMax)
+  const toFailure = done.some((s) => s.rir === 0)
+  if (allTop && !toFailure) {
+    if (ex.bodyweight) return { kind: 'up', title: 'Rango completado', text: 'Mantén la técnica; puedes pasar a una variante algo más difícil.' }
+    if (top === undefined) return { kind: 'up', title: 'Sube de peso', text: `Completaste todas las series. Añade el menor salto que tengas y vuelve a ${item.repMin} ${unit}.` }
+    const ws = weightsOf(ex, { ...last, sets: done })
+    if (Math.min(...ws) !== Math.max(...ws)) {
+      return { kind: 'up', weight: top, title: `Todas con ${kg(top)}`, text: `Completaste el rango con pesos distintos. Haz hoy todas las series con ${kg(top)}, desde ${item.repMin} ${unit}.` }
+    }
+    const next = ex.assisted ? Math.max(0, round(top - step)) : round(top + step)
+    return { kind: 'up', weight: next, title: ex.assisted ? `Baja la asistencia a ${kg(next)}` : `Sube a ${kg(next)}`,
+      text: `Llegaste a ${item.repMax} ${unit} en todas las series con ${kg(top)}. ${item.repMin === item.repMax ? 'Si al principio te quedas algo corto, es normal.' : `Vuelve a unas ${item.repMin} y progresa desde ahí.`}` }
   }
-  const failNote = done.some((s) => s.rir === 0) ? ' La última vez llegaste al fallo en alguna serie: no hace falta.' : ''
+
+  const before = hardest(ex, prev)
+  if (prev && top !== undefined && before !== undefined && short(last, item) && short(prev, item) && (ex.assisted ? top <= before : top >= before)) {
+    const w = easier(ex, top, step)
+    if (w !== top) return { kind: 'down', weight: w, title: ex.assisted ? `Sube la asistencia a ${kg(w)}` : `Baja a ${kg(w)}`,
+      text: `Llevas dos sesiones sin llegar a ${minReps(last, item)} ${unit} con ${kg(top)}. Baja un poco, completa el rango y vuelve a subir.` }
+  }
+
   return {
     kind: 'hold',
-    text: `Mismo peso; intenta sumar 1 repetición en alguna serie. Objetivo para subir: ${targetSets}×${item.repMax}.${failNote}`,
+    title: ex.bodyweight ? undefined : 'Mismo peso',
+    text: `Intenta sumar ${ex.unit === 'seconds' ? 'unos segundos' : '1 repetición'} en alguna serie. ${ex.bodyweight ? 'Objetivo' : 'Para subir'}: ${required}×${item.repMax}.${toFailure ? ' La última vez llegaste al fallo en alguna serie: no hace falta.' : ''}`,
   }
 }
 
-export function targetSetsFor(sets: number, readaptation: boolean) {
-  return readaptation ? Math.min(2, sets) : sets
+export interface Advice { sug: Suggestion; last?: LastResult; step: number }
+
+/** Qué hacer hoy en un ejercicio, con los datos guardados. */
+export async function adviseFor(ex: Exercise, item: PlanItem, o: { sessionId?: number; readaptation: boolean; deload: boolean }): Promise<Advice> {
+  const [hist, pain, profile] = await Promise.all([pastResults(ex.id, o.sessionId), blockingPain(ex.id), db.profile.get('me')])
+  const step = profile?.weightSteps?.[ex.id] ?? defaultStep(ex)
+  const { last, prev } = comparable(hist, item)
+  return { step, last, sug: suggest({ ex, item, targetSets: targetSetsFor(item.sets, o.readaptation), last, prev, pain, readaptation: o.readaptation, deload: o.deload, step }) }
 }

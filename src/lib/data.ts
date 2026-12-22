@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type Exercise, type Routine, type RoutineDay, type Session, type SessionItem } from '../db'
 import { addDays, addMonths, nowIso, todayStr } from './dates'
+import { deloadItems, isDeloadWeek } from './deload'
 
 export const useProfile = () => useLiveQuery(() => db.profile.get('me'))
 export const useActiveRoutine = () => useLiveQuery(() => db.routines.where('active').equals(1).first())
@@ -29,7 +30,9 @@ export function estimateMinutes(items: { exerciseId: string; sets: number }[], e
 export async function startSession(routine: Routine | undefined, day: RoutineDay | undefined, readaptation: boolean) {
   const existing = await db.sessions.where('status').equals('active').first()
   if (existing) return existing.id!
-  const items: SessionItem[] = day ? day.items.map((i) => ({ ...i })) : []
+  const deload = isDeloadWeek(await db.profile.get('me'), todayStr())
+  const planned: SessionItem[] = day ? day.items.map((i) => ({ ...i })) : []
+  const items = deload ? deloadItems(planned) : planned
   const s: Session = {
     date: todayStr(),
     routineId: routine?.id,
@@ -38,6 +41,7 @@ export async function startSession(routine: Routine | undefined, day: RoutineDay
     startedAt: nowIso(),
     status: 'active',
     readaptation,
+    deload: deload || undefined,
     items,
   }
   return (await db.sessions.add(s)) as number

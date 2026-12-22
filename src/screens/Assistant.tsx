@@ -135,11 +135,11 @@ export function AssistantHome() {
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate font-medium">{ex?.name ?? item.exerciseId}</span>
                   <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${s.kind === 'up' ? 'bg-accent-soft text-accent' : s.kind === 'pain' ? 'bg-warn-soft text-warn' : 'bg-surface-2 text-muted'}`}>
-                    {{ up: 'Subir', hold: 'Mantener', pain: 'Molestia', readapt: 'Readaptación', first: 'Primera vez' }[s.kind]}
+                    {{ up: 'Subir', down: 'Bajar', deload: 'Descarga', hold: 'Mantener', pain: 'Molestia', readapt: 'Readaptación', first: 'Primera vez' }[s.kind]}
                   </span>
                 </div>
                 <div className="text-xs text-muted">{ex ? fmtTarget(ex, item, item.sets) : ''}{last ? ` · última: ${fmtDate(last.date, false)}, ${last.sets.map((x) => `${x.weight !== undefined && !ex?.bodyweight ? fmtNum(x.weight, 2) + '×' : ''}${x.reps}`).join(' · ')}` : ''}</div>
-                <p className="mt-1 text-sm leading-snug">{s.text}</p>
+                <p className="mt-1 text-sm leading-snug">{s.title && <b>{s.title}. </b>}{s.text}</p>
               </div>
             ))}
           </List>
