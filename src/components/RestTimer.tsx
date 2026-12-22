@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fmtClock } from '../lib/dates'
+import { useWakeLock } from '../lib/useWakeLock'
 
 interface TimerState { endAt: number; total: number; label?: string }
 interface Ctx {
@@ -16,11 +17,20 @@ export const useRestTimer = () => useContext(TimerCtx)
 const KEY = 'rest-timer'
 let audio: AudioContext | null = null
 
-function beep() {
+/** Debe llamarse durante un toque del usuario para que iOS permita el sonido. */
+export function unlockAudio() {
+  try {
+    audio ??= new AudioContext()
+    void audio.resume()
+  } catch { /* sin audio */ }
+}
+
+/** 'end': tres notas al terminar. 'go': una nota al empezar. */
+export function beep(kind: 'end' | 'go' = 'end') {
   try {
     if (!audio) return
     const t = audio.currentTime
-    for (const [i, f] of [[0, 880], [0.22, 880], [0.44, 1175]] as const) {
+    for (const [i, f] of kind === 'go' ? [[0, 1175]] : [[0, 880], [0.22, 880], [0.44, 1175]]) {
       const o = audio.createOscillator(), g = audio.createGain()
       o.frequency.value = f
       g.gain.setValueAtTime(0.0001, t + i)
@@ -52,6 +62,8 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(id)
   }, [timer])
 
+  useWakeLock(!!timer)
+
   const remaining = timer ? Math.max(0, (timer.endAt - now) / 1000) : 0
 
   useEffect(() => {
@@ -65,11 +77,7 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
   }, [remaining, timer])
 
   const start = useCallback((sec: number, label?: string) => {
-    try {
-      // Debe crearse durante un toque del usuario para que iOS permita el sonido.
-      audio ??= new AudioContext()
-      void audio.resume()
-    } catch { /* sin audio */ }
+    unlockAudio()
     fired.current = false
     setNow(Date.now())
     setTimer({ endAt: Date.now() + sec * 1000, total: sec, label })

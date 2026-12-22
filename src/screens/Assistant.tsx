@@ -138,7 +138,7 @@ export function AssistantHome() {
                     {{ up: 'Subir', hold: 'Mantener', pain: 'Molestia', readapt: 'Readaptación', first: 'Primera vez' }[s.kind]}
                   </span>
                 </div>
-                <div className="text-xs text-muted">{ex ? fmtTarget(ex, item, item.sets) : ''}{last ? ` · última: ${fmtDate(last.date, false)}, ${last.sets.map((x) => `${x.weight !== undefined && !ex?.bodyweight ? fmtNum(x.weight) + '×' : ''}${x.reps}`).join(' · ')}` : ''}</div>
+                <div className="text-xs text-muted">{ex ? fmtTarget(ex, item, item.sets) : ''}{last ? ` · última: ${fmtDate(last.date, false)}, ${last.sets.map((x) => `${x.weight !== undefined && !ex?.bodyweight ? fmtNum(x.weight, 2) + '×' : ''}${x.reps}`).join(' · ')}` : ''}</div>
                 <p className="mt-1 text-sm leading-snug">{s.text}</p>
               </div>
             ))}

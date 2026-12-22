@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Navigate, useNavigate, useParams } from 'react-router'
-import { Check, ChevronDown, Info, Plus, Repeat, Trash2, Activity, X, Flag, Timer } from 'lucide-react'
+import { Check, ChevronDown, Info, Plus, Repeat, Trash2, Activity, X, Flag, Timer, ArrowUpDown, Minus } from 'lucide-react'
 import { db, type Exercise, type SessionItem, type SetLog } from '../db'
 import { Button, Card, Chips, Field, Sheet, Stepper, TextArea, Banner, Page } from '../components/ui'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { PainForm } from '../components/PainForm'
-import { RestTimerBar, useRestTimer } from '../components/RestTimer'
+import { RestTimerBar, unlockAudio, useRestTimer } from '../components/RestTimer'
+import { Sortable, moved } from '../components/Sortable'
+import { WorkTimer } from '../components/WorkTimer'
 import { useExerciseMap, deleteSession } from '../lib/data'
 import { blockingPain, lastResult, suggest, targetSetsFor } from '../lib/progression'
 import { fmtSet, fmtSetsCompact, fmtTarget, repsLabel, weightLabel, fmtRest } from '../lib/sets'
@@ -23,6 +25,7 @@ export default function SessionScreen() {
   const [picker, setPicker] = useState<{ mode: 'add' } | { mode: 'swap'; idx: number } | null>(null)
   const [painFor, setPainFor] = useState<string | null | undefined>(undefined)
   const [finishing, setFinishing] = useState(false)
+  const [ordering, setOrdering] = useState(false)
   const [celebrate, setCelebrate] = useState<{ name: string; ms: number; sets: number }>()
   const [, tick] = useState(0)
   const [autoOpened, setAutoOpened] = useState(false)
@@ -108,6 +111,7 @@ export default function SessionScreen() {
                   sessionId={id}
                   readaptation={session.readaptation}
                   onComplete={() => advance(idx)}
+                  onSets={(n) => updateItems(session.items.map((it, i) => (i === idx ? { ...it, sets: n, setsMax: undefined } : it)))}
                   onSwap={() => setPicker({ mode: 'swap', idx })}
                   onPain={() => setPainFor(ex.id)}
                   onInfo={() => nav(`/exercise/${ex.id}`)}
@@ -123,6 +127,9 @@ export default function SessionScreen() {
           )
         })}
 
+        {session.items.length > 1 && (
+          <Button variant="secondary" full onClick={() => setOrdering(true)}><ArrowUpDown size={18} /> Cambiar el orden</Button>
+        )}
         <div className="grid grid-cols-2 gap-3">
           <Button variant="secondary" onClick={() => setPicker({ mode: 'add' })}><Plus size={18} /> Ejercicio</Button>
           <Button variant="secondary" onClick={() => setPainFor(null)}><Activity size={18} /> Molestia</Button>
@@ -159,15 +166,48 @@ export default function SessionScreen() {
         )}
       </Sheet>
 
+      <Sheet open={ordering} onClose={() => setOrdering(false)} title="Cambiar el orden">
+        {ordering && (
+          <OrderList items={session.items} name={(x) => exMap.get(x)?.name ?? x}
+            done={(it) => (byEx.get(it.exerciseId)?.length ?? 0) >= targetSetsFor(it.sets, session.readaptation)}
+            onChange={(items) => {
+              // El ejercicio abierto sigue abierto aunque cambie de sitio.
+              const openId = open === null ? undefined : session.items[open]?.exerciseId
+              void updateItems(items)
+              if (openId) setOpen(items.findIndex((it) => it.exerciseId === openId))
+            }} />
+        )}
+      </Sheet>
+
       <FinishSheet open={finishing} onClose={() => setFinishing(false)} sessionId={id} startedAt={session.startedAt} setCount={sets.length}
         onDone={() => setCelebrate({ name: session.dayName, ms: Date.now() - new Date(session.startedAt).getTime(), sets: sets.length })} onDiscard={async () => { await deleteSession(id); nav('/', { replace: true }) }} />
     </div>
   )
 }
 
-function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onComplete, onSwap, onPain, onInfo, onRemove }: {
+/** Orden de hoy: no cambia la rutina. */
+function OrderList({ items, name, done, onChange }: { items: SessionItem[]; name: (id: string) => string; done: (it: SessionItem) => boolean; onChange: (items: SessionItem[]) => void }) {
+  const [list, setList] = useState(items)
+  return (
+    <>
+      <p className="text-sm text-muted">Arrastra para ordenar. Solo cambia el entreno de hoy.</p>
+      <Sortable count={list.length} className="space-y-2" keyOf={(i) => list[i].exerciseId} label={(i) => name(list[i].exerciseId)}
+        onMove={(from, to) => { const next = moved(list, from, to); setList(next); onChange(next) }}>
+        {(i, handle) => (
+          <div className="flex h-14 items-center gap-2 rounded-2xl bg-surface-2 pr-1 pl-4">
+            <span className={`min-w-0 flex-1 truncate font-semibold ${done(list[i]) ? 'text-muted' : ''}`}>{name(list[i].exerciseId)}</span>
+            {done(list[i]) && <Check size={16} className="shrink-0 text-accent" aria-label="Hecho" />}
+            {handle}
+          </div>
+        )}
+      </Sortable>
+    </>
+  )
+}
+
+function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onComplete, onSets, onSwap, onPain, onInfo, onRemove }: {
   ex: Exercise; item: SessionItem; target: number; done: SetLog[]; sessionId: number; readaptation: boolean
-  onComplete: () => void; onSwap: () => void; onPain: () => void; onInfo: () => void; onRemove: () => void
+  onComplete: () => void; onSets: (n: number) => void; onSwap: () => void; onPain: () => void; onInfo: () => void; onRemove: () => void
 }) {
   const timer = useRestTimer()
   const info = useLiveQuery(async () => ({
@@ -182,27 +222,30 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
   const [reps, setReps] = useState<number | undefined>(undefined)
   const [rir, setRir] = useState<number | undefined>(undefined)
   const [touched, setTouched] = useState(false)
+  const [timing, setTiming] = useState(false)
+  const timed = ex.unit === 'seconds'
 
   // Rellena con la serie anterior de hoy o con la última sesión.
   useEffect(() => {
     if (touched || info === undefined) return
     setWeight(prevSet?.weight ?? lastSameSet?.weight)
     setReps(prevSet?.reps ?? lastSameSet?.reps ?? item.repMin)
-    setRir(prevSet?.rir ?? (readaptation ? 3 : 2))
-  }, [info, prevSet, lastSameSet, item.repMin, readaptation, touched])
+    // En los ejercicios de tiempo no se pide RIR.
+    setRir(timed ? undefined : prevSet?.rir ?? (readaptation ? 3 : 2))
+  }, [info, prevSet, lastSameSet, item.repMin, readaptation, touched, timed])
 
   if (info === undefined) return <div className="h-40" />
 
   const sug = suggest({ ex, item, targetSets: target, last: info.last, pain: info.pain, readaptation })
   const sugTone = sug.kind === 'pain' ? 'warn' : sug.kind === 'up' ? 'accent' : 'info'
 
-  const save = async () => {
+  const save = async (reps: number | undefined) => {
     if (reps === undefined || reps <= 0) return
     // Evita que un error de tecleo (100 en vez de 10) ensucie estadísticas y sugerencias.
     const ref = [...done, ...(info.last?.sets ?? [])].map((s) => s.weight).filter((w): w is number => w !== undefined)
     const refMax = ref.length ? Math.max(...ref) : undefined
     const odd = (!ex.bodyweight && weight !== undefined && refMax !== undefined && refMax > 0 && (weight > refMax * 1.5 + 5 || weight < refMax * 0.4))
-      || reps > (ex.unit === 'seconds' ? 600 : 50)
+      || reps > (timed ? 600 : 50)
     if (odd && !confirm(`¿Es correcto? ${!ex.bodyweight && weight !== undefined ? `${String(weight).replace('.', ',')} kg × ` : ''}${reps}${refMax !== undefined && !ex.bodyweight ? ` (la referencia era ${String(refMax).replace('.', ',')} kg)` : ''}`)) return
     await db.sets.add({
       sessionId, exerciseId: ex.id, setIndex: nextIdx,
@@ -216,6 +259,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
     if (nextIdx + 1 >= last) onComplete()
   }
 
+  const optional = !readaptation && !!item.setsMax && item.setsMax > target
   const rirOptions = [0, 1, 2, 3, 4].map((v) => ({ value: v, label: v === 4 ? '4+' : String(v) }))
 
   return (
@@ -226,6 +270,14 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
         </div>
         {info.last && <div className="tabular mt-0.5 font-medium">{fmtSetsCompact(ex, info.last.sets)}{info.last.sets.some((s) => s.rir !== undefined) && <span className="text-muted"> · RIR {info.last.sets.map((s) => s.rir ?? '–').join('/')}</span>}</div>}
         <div className="mt-1 flex items-center gap-1.5 text-muted"><Timer size={14} /> Descanso {fmtRest(ex.restSec)}</div>
+        <div className="mt-2 flex items-center gap-1 border-t border-line pt-2">
+          <span className="flex-1 font-medium">Series de hoy</span>
+          <button aria-label="Una serie menos" className="press grid size-11 place-items-center rounded-xl text-muted disabled:opacity-30"
+            disabled={!optional && target <= Math.max(1, done.length)} onClick={() => onSets(optional ? target : target - 1)}><Minus size={18} /></button>
+          <span className="tabular font-narrow min-w-9 text-center text-[19px] font-bold" aria-live="polite">{optional ? `${target}–${item.setsMax}` : target}</span>
+          <button aria-label="Una serie más" className="press grid size-11 place-items-center rounded-xl text-muted disabled:opacity-30"
+            disabled={readaptation && target >= 2} onClick={() => onSets(target + 1)}><Plus size={18} /></button>
+        </div>
       </div>
       <Banner tone={sugTone}>{sug.text}</Banner>
       {item.note && !readaptation && <p className="px-1 text-sm font-semibold text-accent">{item.note}</p>}
@@ -253,18 +305,27 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, onCom
           <Stepper label={weightLabel(ex)} value={weight} decimals={2} step={ex.kind === 'compound' ? 2.5 : 1}
             onChange={(v) => { setTouched(true); setWeight(v) }} />
         )}
-        <Stepper label={repsLabel(ex)} value={reps} step={1} onChange={(v) => { setTouched(true); setReps(v) }} />
+        <Stepper label={repsLabel(ex)} value={reps} step={timed ? 5 : 1} onChange={(v) => { setTouched(true); setReps(v) }} />
       </div>
-      <div>
+      {!timed && <div>
         <div className="mb-1.5 flex items-center justify-between text-xs text-muted">
           <span>RIR · repeticiones que te quedaban</span>
           <a href="#/rir" className="text-accent">¿Qué es?</a>
         </div>
         <Chips value={rir} onChange={(v) => { setTouched(true); setRir(v) }} options={rirOptions} />
-      </div>
-      <Button size="lg" full onClick={save} disabled={!reps}>
-        <Check size={20} /> Guardar serie {nextIdx + 1}{nextIdx + 1 > target ? ' (extra)' : ''}
+      </div>}
+      {timed && (
+        <Button size="lg" full disabled={!reps} onClick={() => { unlockAudio(); timer.stop(); setTouched(true); setTiming(true) }}>
+          <Timer size={20} /> Empezar serie {nextIdx + 1} · {reps ?? 0} s
+        </Button>
+      )}
+      <Button size={timed ? 'md' : 'lg'} variant={timed ? 'secondary' : 'primary'} full onClick={() => save(reps)} disabled={!reps}>
+        <Check size={20} /> {timed ? 'Apuntar sin cronómetro' : `Guardar serie ${nextIdx + 1}${nextIdx + 1 > target ? ' (extra)' : ''}`}
       </Button>
+      {timing && reps && (
+        <WorkTimer name={ex.name} seconds={reps} perSide={ex.perSide} onCancel={() => setTiming(false)}
+          onDone={(sec) => { setTiming(false); void save(sec) }} />
+      )}
 
       <div className="grid grid-cols-4 gap-1 text-xs">
         {[

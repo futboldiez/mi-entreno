@@ -10,7 +10,7 @@ import { topValue } from './stats'
 import type { ReportData } from './report'
 import type { LearnKey } from './learn'
 import { creatineStarts } from './supplements'
-import { plannedBetween } from './routine'
+import { daysInWeek, plannedBetween } from './routine'
 
 /**
  * Asistente local: reglas transparentes sobre los datos registrados.
@@ -113,7 +113,7 @@ export function nextSession(d: AssistantData, today: string): NextPlan | undefin
   const hist = historyByExercise(d)
   for (let i = 0; i < 7; i++) {
     const date = addDays(today, i)
-    const day = routine.days.find((x) => x.weekday === weekdayOf(date))
+    const day = daysInWeek(routine.days, date, d.profile.weekMoves).find((x) => x.weekday === weekdayOf(date))
     if (!day) continue
     const doneToday = d.sessions.some((s) => s.date === date && s.dayKey === day.key && s.status === 'done')
     if (doneToday) continue
@@ -146,7 +146,7 @@ export function weekSummary(d: AssistantData, weekStart: string, today: string):
   const weekEnd = addDays(weekStart, 6)
   const to = weekEnd < today ? weekEnd : today
   const inW = (x: string) => x >= weekStart && x <= to
-  const planned = plannedBetween(d.routines, weekStart, to)
+  const planned = plannedBetween(d.routines, weekStart, to, d.profile.weekMoves)
   const sessions = d.sessions.filter((s) => s.status === 'done' && inW(s.date))
   const ids = new Set(sessions.map((s) => s.id))
   const diffs = sessions.map((s) => s.difficulty).filter((x): x is number => x !== undefined)
@@ -188,7 +188,7 @@ export function analyze(d: AssistantData, today: string): Insight[] {
 
   // ── Constancia (últimas 4 semanas completas o en curso) ──
   const from4 = addDays(startOfWeek(today), -21)
-  const planned4 = plannedBetween(d.routines, from4, today)
+  const planned4 = plannedBetween(d.routines, from4, today, d.profile.weekMoves)
   const done4 = d.sessions.filter((s) => s.status === 'done' && s.date >= from4 && s.date <= today).length
   const firstSession = d.sessions.filter((s) => s.status === 'done').map((s) => s.date).sort()[0]
   if (firstSession && planned4 >= 3) {

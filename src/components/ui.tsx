@@ -187,7 +187,12 @@ export function Stepper({ value, onChange, step = 1, min = 0, decimals = 0, labe
   value: number | undefined; onChange: (v: number | undefined) => void; step?: number; min?: number; decimals?: number; label: string
 }) {
   const v = value ?? 0
-  const set = (n: number) => onChange(Math.max(min, Math.round(n * 10 ** decimals) / 10 ** decimals))
+  // Lo que se está escribiendo: sin esto, «22,» se convertía en 22 y la coma desaparecía.
+  const [draft, setDraft] = useState<string | null>(null)
+  const parse = (t: string) => (/\d/.test(t) ? Number(t.replace(',', '.')) : undefined)
+  const text = draft !== null && parse(draft) === value ? draft : value === undefined ? '' : String(value).replace('.', ',')
+  const valid = decimals ? new RegExp(`^\\d*([.,]\\d{0,${decimals}})?$`) : /^\d*$/
+  const set = (n: number) => { setDraft(null); onChange(Math.max(min, Math.round(n * 10 ** decimals) / 10 ** decimals)) }
   return (
     <div className="min-w-0 flex-1">
       <div className="mb-1 text-center text-xs text-muted">{label}</div>
@@ -195,14 +200,15 @@ export function Stepper({ value, onChange, step = 1, min = 0, decimals = 0, labe
         <button type="button" aria-label={`Restar ${label}`} className="w-11 shrink-0 text-2xl text-muted active:bg-line" onClick={() => set(v - step)}>−</button>
         <input
           inputMode={decimals ? 'decimal' : 'numeric'}
-          value={value === undefined ? '' : String(value).replace('.', ',')}
+          value={text}
           onChange={(e) => {
-            const t = e.target.value.replace(',', '.')
-            if (t === '') return onChange(undefined)
-            const n = Number(t)
-            if (Number.isFinite(n)) onChange(n)
+            const t = e.target.value.replace('.', ',')
+            if (!valid.test(t)) return
+            setDraft(t)
+            onChange(parse(t))
           }}
           onFocus={(e) => e.target.select()}
+          onBlur={() => setDraft(null)}
           className="tabular font-display w-full min-w-0 bg-transparent text-center text-[30px] outline-none"
         />
         <button type="button" aria-label={`Sumar ${label}`} className="w-11 shrink-0 text-2xl text-muted active:bg-line" onClick={() => set(v + step)}>+</button>

@@ -141,7 +141,12 @@ export interface Profile {
   /** Permite preparar textos para una IA externa (desactivado por defecto). */
   aiExport?: boolean
   dismissedProposals?: string[]
+  /** Días cambiados solo esta semana. */
+  weekMoves?: WeekMoves
 }
+
+/** Entrenos movidos de día en una semana concreta: clave del día de rutina → día de la semana. */
+export interface WeekMoves { weekStart: string; days: Record<string, number> }
 
 export type ActivityType = 'caminata' | 'carrera' | 'bici' | 'futbol' | 'otro'
 export interface Activity {

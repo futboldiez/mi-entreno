@@ -1,14 +1,18 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { Play, Plus, History, BookOpen, Pencil, HelpCircle } from 'lucide-react'
+import { Play, Plus, History, BookOpen, Pencil, HelpCircle, CalendarDays } from 'lucide-react'
 import { Page, Card, Button, SectionTitle, List, Row, Banner } from '../components/ui'
 import { estimateMinutes, isReadaptation, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile } from '../lib/data'
 import { weekdayName, todayStr } from '../lib/dates'
 import { fmtTarget } from '../lib/sets'
 import { targetSetsFor } from '../lib/progression'
 import { TrainTabs } from '../components/TrainTabs'
+import { WeekPlanner } from '../components/WeekPlanner'
+import { daysInWeek } from '../lib/routine'
 
 export default function Train() {
   const nav = useNavigate()
+  const [planning, setPlanning] = useState(false)
   const routine = useActiveRoutine()
   const exMap = useExerciseMap()
   const profile = useProfile()
@@ -35,13 +39,15 @@ export default function Train() {
       </div>
 
       <SectionTitle action={<button className="flex items-center gap-1 text-sm text-accent" onClick={() => nav('/routine')}><Pencil size={14} /> Editar</button>}>Rutina semanal</SectionTitle>
-      {routine.days.map((day) => {
+      <Button variant="secondary" full onClick={() => setPlanning(true)}><CalendarDays size={18} /> Cambiar de día</Button>
+      {daysInWeek(routine.days, todayStr(), profile.weekMoves).map((day) => {
+        const usual = routine.days.find((d) => d.key === day.key)!.weekday
         const min = estimateMinutes(day.items, exMap, readapt)
         return (
           <Card key={day.key}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[14px] text-muted">{weekdayName(day.weekday)}</div>
+                <div className="text-[14px] text-muted">{weekdayName(day.weekday)}{usual !== day.weekday && ` · solo esta semana (siempre ${weekdayName(usual).toLowerCase()})`}</div>
                 <div className="font-display mt-1 text-[30px]">{day.name}</div>
                 <div className={`text-sm ${min > 75 ? 'text-warn' : 'text-muted'}`}>
                   ≈ {min} min{min > 75 && ' · supera tus 75 min'}
@@ -70,6 +76,7 @@ export default function Train() {
       <List>
         <Row icon={<HelpCircle size={18} />} label="Qué es el RIR y cómo progresar" onClick={() => nav('/rir')} />
       </List>
+      <WeekPlanner open={planning} onClose={() => setPlanning(false)} />
     </Page>
   )
 }

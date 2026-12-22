@@ -21,7 +21,7 @@ export function fmtTarget(ex: Exercise, item: PlanItem, sets: number) {
 export function fmtSet(ex: Exercise | undefined, s: SetLog) {
   const reps = `${s.reps}${ex?.unit === 'seconds' ? ' s' : ''}`
   if (s.weight === undefined || ex?.bodyweight) return reps
-  return `${fmtNum(s.weight)}${ex?.assisted ? ' kg asist.' : ' kg'} × ${reps}`
+  return `${fmtNum(s.weight, 2)}${ex?.assisted ? ' kg asist.' : ' kg'} × ${reps}`
 }
 
 export function fmtSetsCompact(ex: Exercise | undefined, sets: SetLog[]) {
@@ -29,7 +29,7 @@ export function fmtSetsCompact(ex: Exercise | undefined, sets: SetLog[]) {
   const weights = new Set(sets.map((s) => s.weight))
   const unit = ex?.unit === 'seconds' ? ' s' : ''
   if (weights.size === 1 && sets[0].weight !== undefined && !ex?.bodyweight) {
-    return `${fmtNum(sets[0].weight)} kg${ex?.assisted ? ' asist.' : ''} × ${sets.map((s) => s.reps).join(' · ')}${unit}`
+    return `${fmtNum(sets[0].weight, 2)} kg${ex?.assisted ? ' asist.' : ''} × ${sets.map((s) => s.reps).join(' · ')}${unit}`
   }
   return sets.map((s) => fmtSet(ex, s)).join(' · ')
 }

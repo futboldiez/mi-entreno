@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck, Sparkles } from 'lucide-react'
+import { Play, Check, Scale, Activity, Ruler, Download, ChevronRight, Footprints, ClipboardCheck, Sparkles, CalendarDays } from 'lucide-react'
 import { HabitsCard } from '../components/HabitsCard'
 import { InstallWarning } from '../components/InstallWarning'
 import { SupplementsToday } from '../components/SupplementsToday'
@@ -12,9 +13,12 @@ import { addDays, localDate, daysBetween, fmtDate, fmtDuration, startOfWeek, tod
 import { fmtNum } from '../lib/format'
 import { estimateMinutes, isReadaptation, nextEvaluationDate, rollingAverage, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile, useWeightSeries } from '../lib/data'
 import { professionalAdvice } from '../lib/pain'
+import { daysInWeek } from '../lib/routine'
+import { WeekPlanner } from '../components/WeekPlanner'
 
 export default function Today() {
   const nav = useNavigate()
+  const [planning, setPlanning] = useState(false)
   const today = todayStr()
   const wd = weekdayOf(today)
   const profile = useProfile()
@@ -36,13 +40,13 @@ export default function Today() {
   const stage = stageInfo(profile.cardioStage ?? 1)
 
   const readapt = isReadaptation(profile.readaptationUntil, today)
-  const todayDay = routine?.days.find((d) => d.weekday === wd)
+  const weekDays = routine ? daysInWeek(routine.days, today, profile.weekMoves) : []
+  const todayDay = weekDays.find((d) => d.weekday === wd)
   const rest = restDay(routine, wd)
   const isCardioDay = rest.cardio
   const doneToday = weekSessions.find((s) => s.date === today)
-  const nextDay = routine?.days
-    .map((d) => ({ d, diff: (d.weekday - wd + 7) % 7 || 7 }))
-    .sort((a, b) => a.diff - b.diff)[0]
+  // Lo que queda de esta semana y, si no queda nada, el primero de la siguiente (con los días de siempre).
+  const nextDay = weekDays.find((d) => d.weekday > wd) ?? [...(routine?.days ?? [])].sort((a, b) => a.weekday - b.weekday)[0]
   const gymDays = routine?.days.length ?? 3
 
   const avg = weights && weights.length ? rollingAverage(weights).at(-1) : undefined
@@ -67,7 +71,7 @@ export default function Today() {
         {Array.from({ length: 7 }, (_, i) => {
           const date = addDays(weekStart, i)
           const d = i + 1
-          const planned = routine?.days.find((x) => x.weekday === d)
+          const planned = weekDays.find((x) => x.weekday === d)
           const done = weekSessions.some((s) => s.date === date)
           const isToday = date === today
           return (
@@ -117,6 +121,7 @@ export default function Today() {
                 ) : (
                   <Button size="lg" full onClick={begin}><Play size={18} fill="currentColor" /> Empezar entrenamiento</Button>
                 )}
+                <Button variant="ghost" full className="mt-1" onClick={() => setPlanning(true)}><CalendarDays size={18} /> Cambiar de día</Button>
               </div>
             </>
           ) : (
@@ -125,7 +130,7 @@ export default function Today() {
               <div className="font-display mt-1.5 text-[44px]">{isCardioDay ? stage.title : rest.name}</div>
               <div className="mt-2 text-[15px] text-muted">{isCardioDay ? stage.session : rest.detail}</div>
               {nextDay && (
-                <div className="mt-3 text-[15px]">Próximo gimnasio: <b>{weekdayName(nextDay.d.weekday)}</b> · {nextDay.d.name}</div>
+                <div className="mt-3 text-[15px]">Próximo gimnasio: <b>{weekdayName(nextDay.weekday)}</b> · {nextDay.name}</div>
               )}
               {weekStrip}
               <div className="mt-5 space-y-2">
@@ -135,6 +140,7 @@ export default function Today() {
                   <Button size={isCardioDay ? 'lg' : 'md'} variant={isCardioDay ? 'primary' : 'secondary'} full onClick={() => nav('/cardio/new')}><Footprints size={18} /> Registrar actividad</Button>
                 )}
                 <Button variant="ghost" full onClick={() => nav('/train')}>Entrenar otro día de la rutina</Button>
+                {routine && <Button variant="ghost" full onClick={() => setPlanning(true)}><CalendarDays size={18} /> Cambiar de día</Button>}
               </div>
             </>
           )}
@@ -219,6 +225,7 @@ export default function Today() {
           </button>
         ))}
       </div>
+      <WeekPlanner open={planning} onClose={() => setPlanning(false)} />
     </Page>
   )
 }

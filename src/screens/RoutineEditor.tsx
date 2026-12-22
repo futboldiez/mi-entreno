@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { ArrowDown, ArrowUp, Plus, Trash2, RotateCcw } from 'lucide-react'
+import { CalendarDays, Plus, Trash2, RotateCcw } from 'lucide-react'
 import { db, type RoutineDay } from '../db'
 import { Page, Card, Button, Field, Input, Select, TextArea, SectionTitle, List, Row, Banner } from '../components/ui'
+import { Sortable, moved } from '../components/Sortable'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { estimateMinutes, useExerciseMap } from '../lib/data'
 import { fmtDate, localDate, weekdayName } from '../lib/dates'
@@ -47,15 +48,19 @@ export default function RoutineEditor() {
         return (
           <Card key={day.key}>
             <div className="flex gap-2">
-              <Input value={day.name} onChange={(e) => upd(d, (x) => ({ ...x, name: e.target.value }))} className="flex-1 font-semibold" />
-              <Select value={day.weekday} onChange={(e) => upd(d, (x) => ({ ...x, weekday: Number(e.target.value) }))} className="w-36">
+              <Input value={day.name} onChange={(e) => upd(d, (x) => ({ ...x, name: e.target.value }))} className="min-w-0 flex-1 font-semibold" />
+              <div className="w-36 shrink-0"><Select value={day.weekday} onChange={(e) => upd(d, (x) => ({ ...x, weekday: Number(e.target.value) }))}>
                 {[1, 2, 3, 4, 5, 6, 7].map((w) => <option key={w} value={w}>{weekdayName(w)}</option>)}
-              </Select>
+              </Select></div>
             </div>
             <div className={`mt-1 text-sm ${min > 75 ? 'text-warn' : 'text-muted'}`}>≈ {min} min (sin readaptación)</div>
-            <div className="mt-3 divide-y divide-line">
-              {day.items.map((it, i) => (
-                <div key={i} className="py-2.5">
+            <Sortable className="mt-3 divide-y divide-line" count={day.items.length} keyOf={(i) => `${i}-${day.items[i].exerciseId}`}
+              label={(i) => exMap.get(day.items[i].exerciseId)?.name ?? day.items[i].exerciseId}
+              onMove={(from, to) => upd(d, (x) => ({ ...x, items: moved(x.items, from, to) }))}>
+              {(i, handle) => {
+                const it = day.items[i]
+                return (
+                <div className="py-2.5">
                   <button className="w-full truncate text-left font-medium text-accent" onClick={() => setPicker({ day: d, idx: i })}>{exMap.get(it.exerciseId)?.name ?? it.exerciseId}</button>
                   {(it.setsMax || it.note) && <div className="text-sm text-muted">{[it.setsMax && `${it.sets}–${it.setsMax} series`, it.note].filter(Boolean).join(' · ')}</div>}
                   <div className="mt-1.5 flex items-end gap-2">
@@ -63,16 +68,29 @@ export default function RoutineEditor() {
                     <NumBox label="Mín" value={it.repMin} onChange={(n) => upd(d, (x) => { x.items[i].repMin = n; return x })} />
                     <NumBox label="Máx" value={it.repMax} onChange={(n) => upd(d, (x) => { x.items[i].repMax = n; return x })} />
                     <span className="flex-1" />
-                    <button aria-label="Subir" disabled={i === 0} className="grid size-10 place-items-center text-muted disabled:opacity-30"
-                      onClick={() => upd(d, (x) => { [x.items[i - 1], x.items[i]] = [x.items[i], x.items[i - 1]]; return x })}><ArrowUp size={18} /></button>
-                    <button aria-label="Bajar" disabled={i === day.items.length - 1} className="grid size-10 place-items-center text-muted disabled:opacity-30"
-                      onClick={() => upd(d, (x) => { [x.items[i + 1], x.items[i]] = [x.items[i], x.items[i + 1]]; return x })}><ArrowDown size={18} /></button>
+                    {days.length > 1 && (
+                      <span className="relative grid size-10 place-items-center text-muted">
+                        <CalendarDays size={18} />
+                        <select aria-label="Pasar a otro día" value="" className="absolute inset-0 opacity-0"
+                          onChange={(e) => {
+                            const to = Number(e.target.value)
+                            setDays(days.map((x, j) => (j === d ? { ...x, items: x.items.filter((_, k) => k !== i) } : j === to ? { ...x, items: [...x.items, it] } : x)))
+                          }}>
+                          <option value="" disabled>Pasar a…</option>
+                          {days.map((x, j) => j !== d && (
+                            <option key={x.key} value={j} disabled={x.items.some((y) => y.exerciseId === it.exerciseId)}>{weekdayName(x.weekday)} · {x.name}</option>
+                          ))}
+                        </select>
+                      </span>
+                    )}
                     <button aria-label="Quitar" className="grid size-10 place-items-center text-danger"
                       onClick={() => upd(d, (x) => { x.items.splice(i, 1); return x })}><Trash2 size={18} /></button>
+                    {handle}
                   </div>
                 </div>
-              ))}
-            </div>
+                )
+              }}
+            </Sortable>
             <div className="mt-2 flex gap-2">
               <Button size="sm" variant="secondary" onClick={() => setPicker({ day: d })}><Plus size={16} /> Ejercicio</Button>
               <span className="flex-1" />
