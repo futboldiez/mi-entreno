@@ -1,0 +1,10 @@
+{
+  // Avisos de fin de descanso. Publicar: `npx wrangler deploy` dentro de server/.
+  "name": "mi-entreno-avisos",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "AVISOS", "class_name": "Aviso" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Aviso"] }],
+  "vars": { "ORIGEN": "https://futboldiez.github.io", "APP": "https://futboldiez.github.io/mi-entreno/" }
+  // Secreto (no va aquí): VAPID_JWK, creado con `node claves.mjs`.
+}

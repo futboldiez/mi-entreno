@@ -10,7 +10,7 @@ import { Library, ExerciseDetail } from './screens/Library'
 import { Progress, EvaluationForm } from './screens/Progress'
 import { Health, PainScreen } from './screens/Health'
 import RoutineEditor from './screens/RoutineEditor'
-import { More, Profile, DataScreen, Rir, About, LifeOSScreen } from './screens/More'
+import { More, Profile, DataScreen, AlertsScreen, Rir, About, LifeOSScreen } from './screens/More'
 import { enviarALifeOS } from './lib/lifeos'
 import { CardioHome, ActivityScreen } from './screens/Cardio'
 import { MenuScreen, RecipesScreen, RecipeDetail, ShoppingScreen, HabitsScreen } from './screens/Food'
@@ -69,6 +69,7 @@ function Shell() {
         <Route path="/more" element={<More />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/data" element={<DataScreen />} />
+        <Route path="/alerts" element={<AlertsScreen />} />
         <Route path="/lifeos" element={<LifeOSScreen />} />
         <Route path="/rir" element={<Rir />} />
         <Route path="/about" element={<About />} />

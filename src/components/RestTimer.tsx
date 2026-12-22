@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fmtClock } from '../lib/dates'
 import { useWakeLock } from '../lib/useWakeLock'
+import { cancelarAviso, limpiarAvisos, programarAviso } from '../lib/avisos'
 
 interface TimerState { endAt: number; total: number; label?: string }
 interface Ctx {
@@ -64,13 +65,35 @@ export function RestTimerProvider({ children }: { children: ReactNode }) {
 
   useWakeLock(!!timer)
 
+  // Notificación por si al terminar no estás en la app.
+  const endAt = timer?.endAt
+  useEffect(() => {
+    if (endAt === undefined) return
+    programarAviso(endAt)
+    // Al saltar o cambiar el descanso antes de tiempo, se quita el aviso.
+    return () => { if (Date.now() < endAt) cancelarAviso() }
+  }, [endAt])
+  useEffect(() => {
+    const volver = () => { if (document.visibilityState === 'visible') void limpiarAvisos().catch(() => {}) }
+    volver()
+    document.addEventListener('visibilitychange', volver)
+    return () => document.removeEventListener('visibilitychange', volver)
+  }, [])
+
   const remaining = timer ? Math.max(0, (timer.endAt - now) / 1000) : 0
+
+  // Con la app delante basta el pitido: se cancela el aviso justo antes.
+  const nearEnd = !!timer && remaining > 0 && remaining <= 2
+  useEffect(() => {
+    if (nearEnd && document.visibilityState === 'visible') cancelarAviso()
+  }, [nearEnd])
 
   useEffect(() => {
     if (!timer) return
     if (remaining <= 0 && !fired.current) {
       fired.current = true
-      beep()
+      // Si vuelves a la app cuando ya había terminado, el aviso ya sonó.
+      if (Date.now() - timer.endAt < 5000) beep()
       const id = setTimeout(() => setTimer(null), 4000)
       return () => clearTimeout(id)
     }

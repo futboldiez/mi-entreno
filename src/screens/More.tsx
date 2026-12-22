@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useNavigate } from 'react-router'
-import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera, Sparkles, Link2 } from 'lucide-react'
+import { User, ListChecks, Database, HelpCircle, Moon, BookOpen, History, Download, Upload, FileSpreadsheet, Trash2, Info, HeartPulse, ClipboardCheck, Camera, Sparkles, Link2, Bell } from 'lucide-react'
 import { db } from '../db'
 import { Page, List, Row, Card, Field, Input, Button, Banner, Chips, SectionTitle } from '../components/ui'
 import { useProfile } from '../lib/data'
@@ -10,6 +10,7 @@ import { daysBetween, fmtDate, localDate, todayStr } from '../lib/dates'
 import { parseNum } from '../lib/format'
 import { InstallWarning } from '../components/InstallWarning'
 import { conectarLifeOS, desconectarLifeOS, enviarALifeOS, estadoLifeOS } from '../lib/lifeos'
+import { activarAvisos, desactivarAvisos, estadoAvisos, probarAviso } from '../lib/avisos'
 
 export function More() {
   const nav = useNavigate()
@@ -30,10 +31,42 @@ export function More() {
       </List>
       <List>
         <Row icon={<Database size={18} />} label="Copias de seguridad y datos" onClick={() => nav('/data')} />
+        <Row icon={<Bell size={18} />} label="Aviso de descanso" sub={estadoAvisos() === 'activados' ? 'Activado' : 'Notificación al terminar el descanso'} onClick={() => nav('/alerts')} />
         <Row icon={<Link2 size={18} />} label="Conectar con LifeOS" sub={estadoLifeOS().conectado ? 'Conectado' : 'Opcional'} onClick={() => nav('/lifeos')} />
         <Row icon={<HelpCircle size={18} />} label="RIR y doble progresión" onClick={() => nav('/rir')} />
         <Row icon={<Info size={18} />} label="Sobre la app" onClick={() => nav('/about')} />
       </List>
+    </Page>
+  )
+}
+
+export function AlertsScreen() {
+  const [estado, setEstado] = useState(estadoAvisos)
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const run = async (f: () => Promise<unknown>, ok: string) => {
+    setBusy(true)
+    setMsg(null)
+    try { await f(); setMsg({ ok: true, t: ok }) }
+    catch (e) { setMsg({ ok: false, t: navigator.onLine ? (e instanceof Error ? e.message : 'No se ha podido.') : 'Sin conexión: inténtalo cuando tengas internet.' }) }
+    finally { setBusy(false); setEstado(estadoAvisos()) }
+  }
+  return (
+    <Page title="Aviso de descanso" back>
+      <Card className="space-y-2 text-[15px] leading-relaxed">
+        <p>Te llega una notificación cuando termina el descanso, aunque estés en otra app o con el móvil bloqueado. No para tu música.</p>
+        <p className="text-sm text-muted">Necesita internet. Para mandarla, un servidor tuyo recibe la dirección de aviso de este móvil y los segundos que faltan. Nada de tus entrenos ni de tu salud.</p>
+      </Card>
+      {estado === 'no-disponible' && <Banner tone="warn">Aquí no se puede activar. En el iPhone, abre la app desde su icono en la pantalla de inicio, no desde Safari.</Banner>}
+      {estado === 'denegado' && <Banner tone="warn">Las notificaciones están bloqueadas. Actívalas en Ajustes del iPhone › Notificaciones › Entreno y vuelve aquí.</Banner>}
+      {estado === 'apagados' && <Button size="lg" full disabled={busy} onClick={() => run(activarAvisos, 'Activado. Haz una prueba para comprobarlo.')}><Bell size={18} /> {busy ? 'Activando…' : 'Activar aviso'}</Button>}
+      {estado === 'activados' && (
+        <>
+          <Button size="lg" full disabled={busy} onClick={() => run(probarAviso, 'Bloquea el móvil o cambia de app: te llegará en 10 segundos.')}><Bell size={18} /> Probar en 10 segundos</Button>
+          <Button variant="secondary" full disabled={busy} onClick={() => run(desactivarAvisos, 'Desactivado.')}>Desactivar</Button>
+        </>
+      )}
+      {msg && <Banner tone={msg.ok ? 'accent' : 'warn'}>{msg.t}</Banner>}
     </Page>
   )
 }
