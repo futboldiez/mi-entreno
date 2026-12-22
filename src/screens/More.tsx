@@ -80,7 +80,7 @@ export function LifeOSScreen() {
   return (
     <Page title="LifeOS" back>
       <Card className="space-y-2 text-[15px] leading-relaxed">
-        <p>Si lo conectas, Mi Entreno manda a LifeOS un resumen de cada día de los últimos {60} días: <b>entrenos</b> (cuentan como gimnasio hecho), <b>cardio</b>, <b>peso</b> y <b>hábitos de comida</b>.</p>
+        <p>Si lo conectas, Mi Entreno manda a LifeOS un resumen de cada día de los últimos {60} días: <b>entrenos</b> con sus ejercicios, series y mejores marcas (cuentan como gimnasio hecho), <b>cardio</b>, <b>peso</b> y <b>hábitos de comida</b>. También tu <b>nivel por músculo</b>, para sus gráficas.</p>
         <p className="text-sm text-muted">No manda fotos, molestias, medidas ni notas. Se envía al abrir y al salir de la app, solo si algo cambió.</p>
       </Card>
       {estado.conectado ? (
