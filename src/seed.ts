@@ -340,10 +340,10 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   }),
   I({
     id: 'abductor-maquina', name: 'Abductor en máquina',
-    primary: ['Glúteo'], secondary: [],
+    primary: ['Abductores'], secondary: ['Glúteo'],
     cues: ['Abre las piernas empujando con la parte de fuera de las rodillas.', 'Aguanta un segundo abierto y vuelve despacio.'],
     mistakes: ['Dejar que las placas se cierren de golpe.', 'Coger impulso con el tronco.'], warnings: [],
-    alternatives: ['hip-thrust', 'puente-gluteo'],
+    alternatives: [],
   }),
   I({
     id: 'puente-gluteo', name: 'Puente de glúteo',

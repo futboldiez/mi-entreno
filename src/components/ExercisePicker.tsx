@@ -4,7 +4,7 @@ import { Search, Plus } from 'lucide-react'
 import { db, type Exercise, type Kind } from '../db'
 import { Sheet, Input, Button, Chips, Field, Select } from './ui'
 
-export const MUSCLES = ['Pecho', 'Dorsal', 'Espalda media', 'Deltoide anterior', 'Deltoide lateral', 'Deltoide posterior', 'Bíceps', 'Braquial', 'Antebrazo', 'Tríceps', 'Cuádriceps', 'Femoral', 'Glúteo', 'Gemelo', 'Core', 'Lumbar']
+export const MUSCLES = ['Pecho', 'Dorsal', 'Espalda media', 'Deltoide anterior', 'Deltoide lateral', 'Deltoide posterior', 'Bíceps', 'Braquial', 'Antebrazo', 'Tríceps', 'Cuádriceps', 'Femoral', 'Glúteo', 'Abductores', 'Gemelo', 'Core', 'Lumbar']
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
