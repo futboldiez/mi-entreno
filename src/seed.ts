@@ -39,6 +39,14 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['press-inclinado-mancuernas', 'press-pecho-maquina'],
   }),
   C({
+    id: 'press-inclinado-smith', name: 'Press inclinado en Smith', restSec: 150,
+    primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
+    cues: ['Banco a unos 30° y la barra bajando a la parte alta del pecho.', 'Apunta siempre igual: solo los discos o discos más barra.', 'Baja con control y sube sin despegar los hombros del banco.'],
+    mistakes: ['Banco demasiado vertical: el trabajo se va al hombro.', 'Rebotar en el pecho.'],
+    warnings: ['Coloca los topes de seguridad antes de empezar.'],
+    alternatives: ['press-inclinado-mancuernas', 'press-inclinado-maquina'],
+  }),
+  C({
     id: 'press-pecho-maquina', name: 'Press de pecho en máquina', restSec: 150,
     primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
     cues: ['Asas a la altura media del pecho.', 'Empuja sin despegar la espalda.'],
@@ -113,6 +121,14 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     mistakes: ['Despegar el pecho para ayudarte.', 'Encoger los hombros hacia las orejas.'],
     warnings: ['Opción preferente mientras haya molestia lumbar: el apoyo descarga la zona.'],
     alternatives: ['remo-mancuerna-banco', 'remo-sentado-polea'],
+  }),
+  C({
+    id: 'remo-dorian', name: 'Remo Dorian (Yates)', restSec: 150,
+    primary: ['Espalda media', 'Dorsal'], secondary: ['Bíceps', 'Deltoide posterior'],
+    cues: ['Con barra, tronco inclinado unos 45° y espalda recta.', 'Lleva la barra hacia la parte baja del abdomen, con los codos cerca del cuerpo.', 'Apunta el peso total, con la barra incluida.'],
+    mistakes: ['Subir el tronco de un tirón para mover más peso.', 'Redondear la espalda.'],
+    warnings: [LUMBAR],
+    alternatives: ['remo-pecho-apoyado', 'remo-sentado-polea'],
   }),
   C({
     id: 'remo-mancuerna-banco', name: 'Remo con mancuerna apoyado en banco', restSec: 120, perSide: true,
@@ -321,6 +337,13 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     cues: ['Espalda alta apoyada en el banco, barbilla recogida.', 'Sube hasta alinear tronco y muslos; aprieta glúteos.', 'Costillas abajo: el movimiento sale de la cadera.'],
     mistakes: ['Hiperextender la zona lumbar arriba.'], warnings: [LUMBAR],
     alternatives: ['puente-gluteo'],
+  }),
+  I({
+    id: 'abductor-maquina', name: 'Abductor en máquina',
+    primary: ['Glúteo'], secondary: [],
+    cues: ['Abre las piernas empujando con la parte de fuera de las rodillas.', 'Aguanta un segundo abierto y vuelve despacio.'],
+    mistakes: ['Dejar que las placas se cierren de golpe.', 'Coger impulso con el tronco.'], warnings: [],
+    alternatives: ['hip-thrust', 'puente-gluteo'],
   }),
   I({
     id: 'puente-gluteo', name: 'Puente de glúteo',

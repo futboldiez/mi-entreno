@@ -1,9 +1,18 @@
 import { db, type Routine, type SessionItem } from '../db'
-import { saveVersion } from './routine'
+import { extraKey, saveVersion } from './routine'
 
 /** Ejercicios que Albert apuntó en el que no era: los fondos eran asistidos y el tríceps en polea, con barra. */
 const FIX_ID = 'fondos-asistidos-triceps-barra-2026-12'
 const RENAMED: Record<string, string> = { 'fondos': 'fondos-asistidos', 'triceps-cuerda': 'triceps-barra-polea' }
+
+/** Ejercicios que Albert creó a mano y ahora vienen de serie: se reconocen por el nombre. */
+const OWN_ID = 'propios-dorian-abductor-smith-2026-12'
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const OWN: { id: string; match: (name: string) => boolean }[] = [
+  { id: 'remo-dorian', match: (n) => /dorian|yates/.test(n) },
+  { id: 'abductor-maquina', match: (n) => /abdu/.test(n) && !/polea|banda|goma/.test(n) },
+  { id: 'press-inclinado-smith', match: (n) => /inclinad/.test(n) && /smith|multipower/.test(n) },
+]
 
 /** Cambia un ejercicio por otro sin dejarlo repetido en la lista. */
 function swapItems<T extends SessionItem>(items: T[], from: string, to: string): T[] {
@@ -16,26 +25,52 @@ function swapItems<T extends SessionItem>(items: T[], from: string, to: string):
   })
 }
 
+/** Pasa a otro ejercicio las series, los entrenos y las molestias. Devuelve si quedó algo sin pasar. */
+async function moveLogs(from: string, to: string) {
+  // Si un entreno tiene series de los dos, es que los hizo a propósito: se deja como está.
+  const both = new Set((await db.sets.where('exerciseId').equals(to).toArray()).map((s) => s.sessionId))
+  await db.sets.where('exerciseId').equals(from).filter((s) => !both.has(s.sessionId)).modify({ exerciseId: to })
+  await db.pains.where('exerciseId').equals(from).filter((p) => p.sessionId === undefined || !both.has(p.sessionId)).modify({ exerciseId: to })
+  for (const s of await db.sessions.toArray()) {
+    if (both.has(s.id!) || !s.items.some((i) => i.exerciseId === from || i.originalId === from)) continue
+    await db.sessions.update(s.id!, { items: swapItems(s.items, from, to) })
+  }
+  return (await db.sets.where('exerciseId').equals(from).count()) > 0
+}
+
+function moveStep(steps: Record<string, number>, from: string, to: string) {
+  if (steps[from] !== undefined) { steps[to] ??= steps[from]; delete steps[from] }
+}
+
 /** Corrige una sola vez los entrenos ya apuntados y la rutina activa (con versión nueva). */
 export async function applyFixes() {
-  await db.transaction('rw', [db.sessions, db.sets, db.pains, db.routines, db.profile], async () => {
+  await db.transaction('rw', [db.exercises, db.sessions, db.sets, db.pains, db.routines, db.profile], async () => {
     const profile = await db.profile.get('me')
-    if (!profile || profile.fixes?.includes(FIX_ID)) return
+    if (!profile) return
+    const fixes = profile.fixes ?? []
     const steps = { ...profile.weightSteps }
-    for (const [from, to] of Object.entries(RENAMED)) {
-      // Si un entreno tiene series de los dos, es que los hizo a propósito: se deja como está.
-      const both = new Set((await db.sets.where('exerciseId').equals(to).toArray()).map((s) => s.sessionId))
-      await db.sets.where('exerciseId').equals(from).filter((s) => !both.has(s.sessionId)).modify({ exerciseId: to })
-      await db.pains.where('exerciseId').equals(from).filter((p) => p.sessionId === undefined || !both.has(p.sessionId)).modify({ exerciseId: to })
-      for (const s of await db.sessions.toArray()) {
-        if (both.has(s.id!) || !s.items.some((i) => i.exerciseId === from || i.originalId === from)) continue
-        await db.sessions.update(s.id!, { items: swapItems(s.items, from, to) })
+    let dismissed = profile.dismissedProposals
+    if (!fixes.includes(FIX_ID)) {
+      for (const [from, to] of Object.entries(RENAMED)) {
+        await moveLogs(from, to)
+        moveStep(steps, from, to)
       }
-      if (steps[from] !== undefined) { steps[to] ??= steps[from]; delete steps[from] }
+      const routine = await db.routines.where('active').equals(1).first()
+      if (routine) await fixRoutine(routine)
     }
-    const routine = await db.routines.where('active').equals(1).first()
-    if (routine) await fixRoutine(routine)
-    await db.profile.update('me', { weightSteps: steps, fixes: [...(profile.fixes ?? []), FIX_ID] })
+    if (!fixes.includes(OWN_ID)) {
+      for (const ex of await db.exercises.filter((e) => !!e.custom && e.unit === 'reps').toArray()) {
+        const to = OWN.find((o) => o.match(norm(ex.name)))?.id
+        if (!to || (await moveLogs(ex.id, to))) continue
+        // Es el mismo ejercicio con ficha completa: se cambia en todas las versiones, sin crear otra.
+        await db.routines.toCollection().modify((r) => { r.days = r.days.map((d) => ({ ...d, items: swapItems(d.items, ex.id, to) })) })
+        moveStep(steps, ex.id, to)
+        dismissed = dismissed?.map((k) => (k === extraKey(ex.id) ? extraKey(to) : k))
+        await db.exercises.delete(ex.id)
+      }
+    }
+    if (fixes.includes(FIX_ID) && fixes.includes(OWN_ID)) return
+    await db.profile.update('me', { weightSteps: steps, dismissedProposals: dismissed, fixes: [...new Set([...fixes, FIX_ID, OWN_ID])] })
   })
 }
 
