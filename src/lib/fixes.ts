@@ -23,6 +23,10 @@ const OWN2: typeof OWN = [
   { id: 'extension-lumbar', match: (n) => /lumbar|hiperext/.test(n) && !/maquina/.test(n) },
 ]
 
+/** Y con las laterales en máquina, que quedaron repetidas. */
+const OWN3_ID = 'propios-laterales-maquina-2026-12'
+const OWN3: typeof OWN = [{ id: 'elevaciones-laterales-maquina', match: (n) => /lateral/.test(n) && /elevacion/.test(n) && /maquina/.test(n) }]
+
 /** Lo que Albert llamaba abductor es la máquina de cerrar las piernas. */
 const ADUCTOR_ID = 'abductor-es-aductor-2026-12'
 
@@ -80,7 +84,7 @@ export async function applyFixes() {
       const routine = await db.routines.where('active').equals(1).first()
       if (routine) await fixRoutine(routine)
     }
-    for (const [fix, own] of [[OWN_ID, OWN], [OWN2_ID, OWN2]] as const) {
+    for (const [fix, own] of [[OWN_ID, OWN], [OWN2_ID, OWN2], [OWN3_ID, OWN3]] as const) {
       if (fixes.includes(fix)) continue
       for (const ex of await db.exercises.filter((e) => !!e.custom && e.unit === 'reps').toArray()) {
         const to = own.find((o) => o.match(norm(ex.name)))?.id
@@ -100,7 +104,7 @@ export async function applyFixes() {
         await saveVersion(routine, routine.days.map((d) => (d.key === 'brazos-5t' ? { ...d, items: [...d.items, ...add] } : d)), 'Antebrazos el día de hombro y brazos.')
       }
     }
-    const all = [FIX_ID, OWN_ID, OWN2_ID, ADUCTOR_ID, FOREARM_ID]
+    const all = [FIX_ID, OWN_ID, OWN2_ID, OWN3_ID, ADUCTOR_ID, FOREARM_ID]
     if (all.every((x) => fixes.includes(x))) return
     await db.profile.update('me', { weightSteps: steps, dismissedProposals: dismissed, fixes: [...new Set([...fixes, ...all])] })
   })
