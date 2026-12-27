@@ -597,27 +597,28 @@ export const ROUTINE_5D_TORSO: typeof ROUTINE_5D = {
 
 /** Para las semanas de 3 días. No se guarda hasta que se elige: una rutina guardada cuenta como vigente en su fecha. */
 export const ROUTINE_3D: Pick<Routine, 'name' | 'days'> = {
-  name: '3 días de cuerpo completo',
+  name: 'Push / Pull / Pierna',
   days: [
     {
-      key: 'a-3t', weekday: 1, name: 'A · Inclinado', items: [
-        item('press-inclinado-mancuernas', 3, 8, 12), item('remo-pecho-apoyado', 3, 8, 12, { note: 'Agarre ancho' }),
-        item('prensa', 3, 8, 12), item('curl-femoral-sentado', 3, 10, 15), item('elevaciones-laterales-maquina', 4, 12, 15),
-        item('triceps-barra-polea', 2, 12, 15, SUAVE), item('gemelos-maquina', 3, 12, 15), item('crunch', 3, 10, 15),
+      key: 'push-3p', weekday: 1, name: 'Push', items: [
+        item('press-inclinado-mancuernas', 3, 8, 12), item('press-banca', 3, 8, 10), item('aperturas-pec-deck', 3, 12, 15),
+        item('press-militar', 2, 8, 12, { note: 'Sentado, con respaldo' }), item('elevaciones-laterales-maquina', 4, 12, 15),
+        item('triceps-barra-polea', 2, 12, 15, SUAVE), item('press-frances', 2, 12, 15, SUAVE), item('crunch', 3, 10, 15),
       ],
     },
     {
-      key: 'b-3t', weekday: 3, name: 'B · Banca', items: [
-        item('press-banca', 3, 8, 10), item('dominadas-asistidas', 3, 6, 10), item('hip-thrust', 3, 8, 12),
-        item('extension-cuadriceps', 3, 12, 15), item('pullover-polea', 2, 12, 15), item('reverse-pec-deck', 3, 12, 15),
-        item('elevaciones-laterales-maquina', 3, 12, 15), item('curl-predicador', 3, 8, 12), item('extension-lumbar', 2, 10, 12),
+      key: 'pull-3p', weekday: 3, name: 'Pull', items: [
+        item('dominadas-asistidas', 3, 6, 10), item('remo-pecho-apoyado', 3, 8, 12, { note: 'Agarre ancho' }),
+        item('remo-sentado-polea', 2, 10, 12), item('pullover-polea', 2, 12, 15), item('reverse-pec-deck', 3, 12, 15),
+        item('elevaciones-laterales-maquina', 3, 12, 15), item('curl-predicador', 3, 8, 12),
+        item('curl-martillo-cuerda', 2, 10, 12), item('curl-inverso', 2, 12, 15),
       ],
     },
     {
-      key: 'c-3t', weekday: 5, name: 'C · Smith', items: [
-        item('press-inclinado-smith', 3, 8, 12), item('remo-dorian', 3, 8, 12), item('prensa', 3, 8, 12),
-        item('curl-femoral-sentado', 3, 10, 15), item('elevaciones-laterales-maquina', 4, 12, 15), item('curl-bayesiano', 3, 10, 12),
-        item('press-frances', 2, 12, 15, SUAVE), item('curl-inverso', 2, 12, 15), item('plancha-lateral', 2, 25, 35),
+      key: 'pierna-3p', weekday: 5, name: 'Pierna', items: [
+        item('prensa', 4, 8, 12), item('hip-thrust', 3, 8, 12), item('curl-femoral-sentado', 4, 10, 15),
+        item('extension-cuadriceps', 3, 12, 15), item('aductor-maquina', 2, 12, 15), item('gemelos-maquina', 3, 12, 15),
+        item('elevaciones-laterales-maquina', 4, 12, 15), item('extension-lumbar', 2, 10, 12),
       ],
     },
   ],

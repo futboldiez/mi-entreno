@@ -5,7 +5,7 @@ import { saveVersion } from './routine'
 /** Las dos rutinas entre las que se elige cada semana. */
 export type Plan = 3 | 5
 const TEMPLATE = { 3: ROUTINE_3D, 5: ROUTINE_5D_TORSO }
-const SUFFIX = { 3: '-3t', 5: '-5t' }
+const SUFFIX = { 3: '-3p', 5: '-5t' }
 
 /** A cuál pertenece una versión: lo dicen las claves de sus días, que no cambian al editarla. */
 export function planKind(r: Routine): Plan | undefined {
