@@ -589,6 +589,7 @@ const ROUTINE_5D_TORSO: typeof ROUTINE_5D = {
         item('press-militar', 3, 8, 12, { note: 'Sentado, con respaldo' }), item('elevaciones-laterales-maquina', 4, 12, 15),
         item('reverse-pec-deck', 2, 12, 15), item('curl-bayesiano', 3, 10, 12), item('triceps-barra-polea', 2, 12, 15, SUAVE),
         item('curl-polea', 2, 10, 12), item('extension-triceps-sobre-cabeza', 2, 12, 15, SUAVE),
+        item('curl-inverso', 2, 12, 15), item('curl-muneca', 2, 12, 15),
       ],
     },
   ],

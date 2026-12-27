@@ -1,4 +1,4 @@
-import { db, type Routine, type SessionItem } from '../db'
+import { db, type PlanItem, type Routine, type SessionItem } from '../db'
 import { extraKey, saveVersion } from './routine'
 
 /** Ejercicios que Albert apuntó en el que no era: los fondos eran asistidos y el tríceps en polea, con barra. */
@@ -25,6 +25,10 @@ const OWN2: typeof OWN = [
 
 /** Lo que Albert llamaba abductor es la máquina de cerrar las piernas. */
 const ADUCTOR_ID = 'abductor-es-aductor-2026-12'
+
+/** Antebrazos al final del día de hombro y brazos, para quien ya tenía la rutina sin ellos. */
+const FOREARM_ID = 'antebrazos-viernes-2026-12'
+const FOREARM: PlanItem[] = ['curl-inverso', 'curl-muneca'].map((exerciseId) => ({ exerciseId, sets: 2, repMin: 12, repMax: 15 }))
 
 /** Cambia un ejercicio por otro sin dejarlo repetido en la lista. */
 function swapItems<T extends SessionItem>(items: T[], from: string, to: string): T[] {
@@ -89,7 +93,14 @@ export async function applyFixes() {
       await moveLogs('abductor-maquina', 'aductor-maquina')
       await rename('abductor-maquina', 'aductor-maquina')
     }
-    const all = [FIX_ID, OWN_ID, OWN2_ID, ADUCTOR_ID]
+    if (!fixes.includes(FOREARM_ID)) {
+      const routine = await db.routines.where('active').equals(1).first()
+      const add = FOREARM.filter((f) => !routine?.days.some((d) => d.items.some((i) => i.exerciseId === f.exerciseId)))
+      if (add.length && routine?.days.some((d) => d.key === 'brazos-5t')) {
+        await saveVersion(routine, routine.days.map((d) => (d.key === 'brazos-5t' ? { ...d, items: [...d.items, ...add] } : d)), 'Antebrazos el día de hombro y brazos.')
+      }
+    }
+    const all = [FIX_ID, OWN_ID, OWN2_ID, ADUCTOR_ID, FOREARM_ID]
     if (all.every((x) => fixes.includes(x))) return
     await db.profile.update('me', { weightSteps: steps, dismissedProposals: dismissed, fixes: [...new Set([...fixes, ...all])] })
   })
