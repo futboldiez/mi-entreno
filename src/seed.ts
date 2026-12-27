@@ -1,4 +1,5 @@
 import { db, type Exercise, type PlanItem, type Routine } from './db'
+import { applyFixes } from './lib/fixes'
 import { nowIso } from './lib/dates'
 import { BUILTIN_RECIPES } from './recipes'
 
@@ -57,7 +58,15 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     cues: ['El peso es lastre opcional (déjalo vacío si no usas).', 'Tronco algo inclinado hacia delante para cargar más el pecho.', 'Baja hasta que el brazo quede paralelo al suelo, sin forzar más.'],
     mistakes: ['Hundir los hombros hacia las orejas.', 'Bajar de golpe.'],
     warnings: ['Si molesta la parte delantera del hombro, cambia al press declinado.'],
-    alternatives: ['press-declinado', 'press-pecho-maquina'],
+    alternatives: ['fondos-asistidos', 'press-declinado', 'press-pecho-maquina'],
+  }),
+  C({
+    id: 'fondos-asistidos', name: 'Fondos asistidos', restSec: 150, assisted: true,
+    primary: ['Pecho', 'Tríceps'], secondary: ['Deltoide anterior'],
+    cues: ['El peso que apuntas es la asistencia: menos asistencia = más progreso.', 'Tronco algo inclinado hacia delante para cargar más el pecho.', 'Baja hasta que el brazo quede paralelo al suelo, sin forzar más.'],
+    mistakes: ['Hundir los hombros hacia las orejas.', 'Bajar de golpe.'],
+    warnings: ['Si molesta la parte delantera del hombro, cambia al press declinado.'],
+    alternatives: ['fondos', 'press-declinado', 'press-pecho-maquina'],
   }),
   C({
     id: 'press-declinado', name: 'Press declinado', restSec: 150,
@@ -441,8 +450,8 @@ const ROUTINE_5D: Pick<Routine, 'name' | 'note' | 'days' | 'seedKey'> = {
     {
       key: 'push', weekday: 1, name: 'Push y core', items: [
         item('press-inclinado-mancuernas', 3, 6, 10), item('press-plano-mancuernas', 3, 6, 8),
-        item('aperturas-pec-deck', 2, 12, 15), item('fondos', 2, 8, 10),
-        item('press-frances', 3, 8, 10), item('triceps-cuerda', 2, 12, 15, { setsMax: 3 }),
+        item('aperturas-pec-deck', 2, 12, 15), item('fondos-asistidos', 2, 8, 10),
+        item('press-frances', 3, 8, 10), item('triceps-barra-polea', 2, 12, 15, { setsMax: 3 }),
         item('elevaciones-laterales', 3, 15, 20), item('plancha-frontal', 2, 40, 40),
       ],
     },
@@ -464,7 +473,7 @@ const ROUTINE_5D: Pick<Routine, 'name' | 'note' | 'days' | 'seedKey'> = {
         item('press-militar', 3, 8, 8), item('elevaciones-laterales', 4, 12, 15, { note: 'Dropset al final' }),
         item('posterior-polea', 3, 12, 15), item('face-pull', 2, 15, 20),
         item('curl-bayesiano', 3, 10, 12), item('curl-predicador', 3, 8, 10), item('curl-martillo', 2, 12, 12),
-        item('press-frances', 3, 8, 10), item('triceps-cuerda', 2, 12, 15, { setsMax: 3 }),
+        item('press-frances', 3, 8, 10), item('triceps-barra-polea', 2, 12, 15, { setsMax: 3 }),
       ],
     },
     {
@@ -522,5 +531,6 @@ export async function ensureSeed() {
     if ((await db.routines.count()) === 0) await db.routines.add({ ...INITIAL_ROUTINE })
     await applyRoutineUpdate(ROUTINE_5D)
   })
+  await applyFixes()
   try { await navigator.storage?.persist?.() } catch { /* no disponible */ }
 }

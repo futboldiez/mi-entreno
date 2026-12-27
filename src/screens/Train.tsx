@@ -7,6 +7,7 @@ import { weekdayName, todayStr } from '../lib/dates'
 import { fmtTarget } from '../lib/sets'
 import { targetSetsFor } from '../lib/progression'
 import { TrainTabs } from '../components/TrainTabs'
+import { RoutineExtras } from '../components/RoutineExtras'
 import { WeekPlanner } from '../components/WeekPlanner'
 import { daysInWeek } from '../lib/routine'
 import { DeloadSheet, useDeload } from '../components/Deload'
@@ -36,6 +37,8 @@ export default function Train() {
       <TrainTabs />
       <p className="px-1 text-sm text-muted">{routine.name} · v{routine.version}</p>
       {active && <Banner tone="accent">Tienes un entreno en curso ({active.dayName}). <button className="font-semibold text-accent" onClick={() => nav(`/session/${active.id}`)}>Continuar</button></Banner>}
+
+      <RoutineExtras routine={routine} exMap={exMap} />
 
       <div className="grid grid-cols-2 gap-3">
         <Button variant="secondary" onClick={() => nav('/history')}><History size={18} /> Historial</Button>

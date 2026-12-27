@@ -143,6 +143,8 @@ export interface Profile {
   /** Permite preparar textos para una IA externa (desactivado por defecto). */
   aiExport?: boolean
   dismissedProposals?: string[]
+  /** Correcciones de datos ya aplicadas, para no repetirlas. */
+  fixes?: string[]
   /** Días cambiados solo esta semana. */
   weekMoves?: WeekMoves
   /** Lunes de las semanas de descarga. */

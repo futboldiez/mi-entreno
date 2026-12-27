@@ -1,4 +1,4 @@
-import { db, type Routine, type RoutineDay, type WeekMoves } from '../db'
+import { db, type PlanItem, type Routine, type RoutineDay, type Session, type SetLog, type WeekMoves } from '../db'
 import { addDays, localDate, nowIso, startOfWeek, weekdayOf } from './dates'
 
 /** Guarda una versión nueva y la activa. Las anteriores quedan en el historial. */
@@ -32,4 +32,58 @@ export function plannedBetween(routines: Routine[], from: string, to: string, mo
     if (r && daysInWeek(r.days, d, moves).some((x) => x.weekday === weekdayOf(d))) n++
   }
   return n
+}
+
+/** Ejercicio que has hecho y no está en la rutina. */
+export interface Extra {
+  exerciseId: string
+  /** Día de la rutina en el que lo hiciste; sin él, fue en una sesión libre. */
+  dayKey?: string
+  /** Ejercicio de ese día al que sustituyó. */
+  instead?: string
+  item: PlanItem
+}
+
+/** Lo que añadiste por tu cuenta en los entrenos hechos con la rutina actual y sigue sin estar en ella. */
+export function extrasOf(active: Routine, routines: Routine[], sessions: Session[], sets: SetLog[], dismissed: string[] = []): Extra[] {
+  // Los días de otra rutina pueden llamarse igual: solo cuentan los entrenos desde que existe esta.
+  const keys = (r: Routine) => r.days.map((d) => d.key).sort().join()
+  const since = routines.filter((r) => keys(r) === keys(active)).map((r) => localDate(r.createdAt)).sort()[0] ?? localDate(active.createdAt)
+  const inRoutine = new Set(active.days.flatMap((d) => d.items.map((i) => i.exerciseId)))
+  const count = new Map<string, number>()
+  for (const s of sets) count.set(`${s.sessionId}/${s.exerciseId}`, (count.get(`${s.sessionId}/${s.exerciseId}`) ?? 0) + 1)
+  const out = new Map<string, Extra>()
+  const done = sessions.filter((s) => s.status === 'done' && s.date >= since).sort((a, b) => a.date.localeCompare(b.date) || a.id! - b.id!)
+  for (const s of done) {
+    const day = active.days.find((d) => d.key === s.dayKey)
+    for (const { originalId, ...it } of s.items) {
+      const n = count.get(`${s.id}/${it.exerciseId}`) ?? 0
+      if (!n || inRoutine.has(it.exerciseId) || dismissed.includes(extraKey(it.exerciseId))) continue
+      if (!day && out.get(it.exerciseId)?.dayKey) continue
+      out.set(it.exerciseId, {
+        exerciseId: it.exerciseId, dayKey: day?.key,
+        instead: day?.items.some((x) => x.exerciseId === originalId) ? originalId : undefined,
+        item: { exerciseId: it.exerciseId, sets: s.deload || s.readaptation ? it.sets : n, repMin: it.repMin, repMax: it.repMax },
+      })
+    }
+  }
+  return [...out.values()]
+}
+
+export const extraKey = (exerciseId: string) => `rutina-${exerciseId}`
+
+/** Dónde va cada ejercicio: un día, en lugar de otro, o fuera de la rutina. */
+export interface Placement { extra: Extra; dayKey?: string; instead?: string }
+
+export function placeExtras(days: RoutineDay[], places: Placement[]): RoutineDay[] {
+  return days.map((d) => {
+    let items = d.items
+    for (const { extra, dayKey, instead } of places) {
+      if (dayKey !== d.key || items.some((i) => i.exerciseId === extra.exerciseId)) continue
+      const at = instead ? items.findIndex((i) => i.exerciseId === instead) : -1
+      // Al sustituir se conservan las series y repeticiones que ya tenía ese hueco.
+      items = at >= 0 ? items.map((i, k) => (k === at ? { ...i, exerciseId: extra.exerciseId } : i)) : [...items, extra.item]
+    }
+    return { ...d, items }
+  })
 }
