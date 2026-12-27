@@ -10,9 +10,12 @@ const OWN_ID = 'propios-dorian-abductor-smith-2026-12'
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const OWN: { id: string; match: (name: string) => boolean }[] = [
   { id: 'remo-dorian', match: (n) => /dorian|yates/.test(n) },
-  { id: 'abductor-maquina', match: (n) => /abdu/.test(n) && !/polea|banda|goma/.test(n) },
+  { id: 'aductor-maquina', match: (n) => /abdu|aduc/.test(n) && !/polea|banda|goma/.test(n) },
   { id: 'press-inclinado-smith', match: (n) => /inclinad/.test(n) && /smith|multipower/.test(n) },
 ]
+
+/** Lo que Albert llamaba abductor es la máquina de cerrar las piernas. */
+const ADUCTOR_ID = 'abductor-es-aductor-2026-12'
 
 /** Cambia un ejercicio por otro sin dejarlo repetido en la lista. */
 function swapItems<T extends SessionItem>(items: T[], from: string, to: string): T[] {
@@ -50,6 +53,12 @@ export async function applyFixes() {
     const fixes = profile.fixes ?? []
     const steps = { ...profile.weightSteps }
     let dismissed = profile.dismissedProposals
+    // Es el mismo ejercicio con otra ficha: se cambia en todas las versiones de la rutina, sin crear otra.
+    const rename = async (from: string, to: string) => {
+      await db.routines.toCollection().modify((r) => { r.days = r.days.map((d) => ({ ...d, items: swapItems(d.items, from, to) })) })
+      moveStep(steps, from, to)
+      dismissed = dismissed?.map((k) => (k === extraKey(from) ? extraKey(to) : k))
+    }
     if (!fixes.includes(FIX_ID)) {
       for (const [from, to] of Object.entries(RENAMED)) {
         await moveLogs(from, to)
@@ -62,15 +71,17 @@ export async function applyFixes() {
       for (const ex of await db.exercises.filter((e) => !!e.custom && e.unit === 'reps').toArray()) {
         const to = OWN.find((o) => o.match(norm(ex.name)))?.id
         if (!to || (await moveLogs(ex.id, to))) continue
-        // Es el mismo ejercicio con ficha completa: se cambia en todas las versiones, sin crear otra.
-        await db.routines.toCollection().modify((r) => { r.days = r.days.map((d) => ({ ...d, items: swapItems(d.items, ex.id, to) })) })
-        moveStep(steps, ex.id, to)
-        dismissed = dismissed?.map((k) => (k === extraKey(ex.id) ? extraKey(to) : k))
+        await rename(ex.id, to)
         await db.exercises.delete(ex.id)
       }
     }
-    if (fixes.includes(FIX_ID) && fixes.includes(OWN_ID)) return
-    await db.profile.update('me', { weightSteps: steps, dismissedProposals: dismissed, fixes: [...new Set([...fixes, FIX_ID, OWN_ID])] })
+    if (!fixes.includes(ADUCTOR_ID)) {
+      await moveLogs('abductor-maquina', 'aductor-maquina')
+      await rename('abductor-maquina', 'aductor-maquina')
+    }
+    const all = [FIX_ID, OWN_ID, ADUCTOR_ID]
+    if (all.every((x) => fixes.includes(x))) return
+    await db.profile.update('me', { weightSteps: steps, dismissedProposals: dismissed, fixes: [...new Set([...fixes, ...all])] })
   })
 }
 

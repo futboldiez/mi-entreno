@@ -339,7 +339,15 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['puente-gluteo'],
   }),
   I({
-    id: 'abductor-maquina', name: 'Abductor en máquina',
+    id: 'aductor-maquina', name: 'Aductor en máquina (cerrar)',
+    primary: ['Aductores'], secondary: [],
+    cues: ['Cierra las piernas apretando con la cara interna del muslo.', 'Aguanta un segundo cerrado y abre despacio, sin perder la tensión.'],
+    mistakes: ['Empezar con más apertura de la que controlas.', 'Dejar que la máquina te abra las piernas de golpe.'],
+    warnings: ['Si notas un tirón en la ingle, para y reduce el recorrido.'],
+    alternatives: [],
+  }),
+  I({
+    id: 'abductor-maquina', name: 'Abductor en máquina (abrir)',
     primary: ['Abductores'], secondary: ['Glúteo'],
     cues: ['Abre las piernas empujando con la parte de fuera de las rodillas.', 'Aguanta un segundo abierto y vuelve despacio.'],
     mistakes: ['Dejar que las placas se cierren de golpe.', 'Coger impulso con el tronco.'], warnings: [],

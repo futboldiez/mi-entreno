@@ -40,6 +40,8 @@ const FRONT: Shape[] = [
   { group: 'abductores', e: [76.5, 114, 4.5, 11] },
   { group: 'cuadriceps', e: [50.5, 148, 8, 26] },
   { group: 'cuadriceps', e: [69.5, 148, 8, 26] },
+  { group: 'aductores', e: [56.5, 135, 3.6, 13] },
+  { group: 'aductores', e: [63.5, 135, 3.6, 13] },
   { group: 'gemelo', e: [50, 204, 5, 18] },
   { group: 'gemelo', e: [70, 204, 5, 18] },
 ]

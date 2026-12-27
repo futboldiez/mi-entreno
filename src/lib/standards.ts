@@ -35,6 +35,7 @@ export const STANDARDS: Record<string, { male: number[]; female: number[] }> = {
   'curl-femoral-sentado': { male: [0.50, 0.75, 1.00, 1.50, 2.00], female: [0.30, 0.50, 0.75, 1.05, 1.40] },
   'curl-femoral-tumbado': { male: [0.25, 0.50, 0.75, 1.25, 1.50], female: [0.25, 0.40, 0.60, 0.85, 1.10] },
   'hip-thrust': { male: [0.50, 1.25, 1.75, 2.75, 3.75], female: [0.50, 1.00, 1.75, 2.50, 3.25] },
+  'aductor-maquina': { male: [0.50, 0.75, 1.25, 2.00, 2.50], female: [0.25, 0.75, 1.00, 1.50, 2.00] },
   'abductor-maquina': { male: [0.50, 0.75, 1.25, 1.75, 2.25], female: [0.50, 0.75, 1.00, 1.50, 2.00] },
   'extension-cuadriceps': { male: [0.50, 1.00, 1.25, 1.75, 2.50], female: [0.25, 0.50, 1.00, 1.25, 1.75] },
   'gemelos-maquina': { male: [0.50, 1.00, 1.75, 2.75, 3.75], female: [0.25, 0.75, 1.25, 2.25, 3.00] },

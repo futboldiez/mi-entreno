@@ -14,6 +14,7 @@ export const MUSCLE_GROUPS: { key: string; label: string; muscles: string[] }[] 
   { key: 'cuadriceps', label: 'Cuádriceps', muscles: ['Cuádriceps'] },
   { key: 'femoral', label: 'Femoral', muscles: ['Femoral'] },
   { key: 'gluteo', label: 'Glúteo', muscles: ['Glúteo'] },
+  { key: 'aductores', label: 'Aductores', muscles: ['Aductores'] },
   { key: 'abductores', label: 'Abductores', muscles: ['Abductores'] },
   { key: 'gemelo', label: 'Gemelo', muscles: ['Gemelo'] },
   { key: 'core', label: 'Core', muscles: ['Core', 'Lumbar'] },
