@@ -8,6 +8,7 @@ import { fmtTarget } from '../lib/sets'
 import { targetSetsFor } from '../lib/progression'
 import { TrainTabs } from '../components/TrainTabs'
 import { RoutineExtras } from '../components/RoutineExtras'
+import { PlanSwitch } from '../components/PlanSwitch'
 import { WeekPlanner } from '../components/WeekPlanner'
 import { daysInWeek } from '../lib/routine'
 import { DeloadSheet, useDeload } from '../components/Deload'
@@ -46,6 +47,7 @@ export default function Train() {
       </div>
 
       <SectionTitle action={<button className="flex items-center gap-1 text-sm text-accent" onClick={() => nav('/routine')}><Pencil size={14} /> Editar</button>}>Rutina semanal</SectionTitle>
+      <PlanSwitch routine={routine} />
       <Button variant="secondary" full onClick={() => setPlanning(true)}><CalendarDays size={18} /> Cambiar de día</Button>
       {daysInWeek(routine.days, todayStr(), profile.weekMoves).map((day) => {
         const usual = routine.days.find((d) => d.key === day.key)!.weekday

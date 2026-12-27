@@ -53,7 +53,9 @@ export function extrasOf(active: Routine, routines: Routine[], sessions: Session
   const count = new Map<string, number>()
   for (const s of sets) count.set(`${s.sessionId}/${s.exerciseId}`, (count.get(`${s.sessionId}/${s.exerciseId}`) ?? 0) + 1)
   const out = new Map<string, Extra>()
-  const done = sessions.filter((s) => s.status === 'done' && s.date >= since).sort((a, b) => a.date.localeCompare(b.date) || a.id! - b.id!)
+  // Lo hecho con la otra rutina (3 o 5 días) no es un añadido a esta.
+  const other = new Set(routines.filter((r) => keys(r) !== keys(active)).map((r) => r.id))
+  const done = sessions.filter((s) => s.status === 'done' && s.date >= since && !other.has(s.routineId)).sort((a, b) => a.date.localeCompare(b.date) || a.id! - b.id!)
   for (const s of done) {
     const day = active.days.find((d) => d.key === s.dayKey)
     for (const { originalId, ...it } of s.items) {
