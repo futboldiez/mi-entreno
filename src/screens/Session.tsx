@@ -42,7 +42,7 @@ export default function SessionScreen() {
     if (!session || !exMap) return out
     await Promise.all(session.items.map(async (it) => {
       const ex = exMap.get(it.exerciseId)
-      if (ex) out.set(it.exerciseId, (await adviseFor(ex, it, { sessionId: id, readaptation: session.readaptation, deload: !!session.deload })).sug)
+      if (ex) out.set(it.exerciseId, (await adviseFor(ex, it, { sessionId: id, readaptation: session.readaptation, deload: !!session.deload, items: session.items })).sug)
     }))
     return out
   }, [session, exMap, id])
@@ -120,6 +120,7 @@ export default function SessionScreen() {
                   key={ex.id}
                   ex={ex}
                   item={item}
+                  items={session.items}
                   target={target}
                   done={done}
                   sessionId={id}
@@ -220,12 +221,12 @@ function OrderList({ items, name, done, onChange }: { items: SessionItem[]; name
   )
 }
 
-function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, deload, onComplete, onSets, onSwap, onPain, onInfo, onRemove }: {
-  ex: Exercise; item: SessionItem; target: number; done: SetLog[]; sessionId: number; readaptation: boolean; deload: boolean
+function ExerciseLogger({ ex, item, items, target, done, sessionId, readaptation, deload, onComplete, onSets, onSwap, onPain, onInfo, onRemove }: {
+  ex: Exercise; item: SessionItem; items: SessionItem[]; target: number; done: SetLog[]; sessionId: number; readaptation: boolean; deload: boolean
   onComplete: () => void; onSets: (n: number) => void; onSwap: () => void; onPain: () => void; onInfo: () => void; onRemove: () => void
 }) {
   const timer = useRestTimer()
-  const info = useLiveQuery(() => adviseFor(ex, item, { sessionId, readaptation, deload }), [ex, item, sessionId, readaptation, deload])
+  const info = useLiveQuery(() => adviseFor(ex, item, { sessionId, readaptation, deload, items }), [ex, item, items, sessionId, readaptation, deload])
 
   const nextIdx = done.length
   const prevSet = done.at(-1)
@@ -278,7 +279,7 @@ function ExerciseLogger({ ex, item, target, done, sessionId, readaptation, deloa
       <WeightCue sug={info.sug} />
       <div className="rounded-2xl bg-surface-2 p-3 text-sm">
         <div className="text-muted">
-          {info.last ? <>Última vez · {fmtDate(info.last.date)}</> : 'Sin registros anteriores'}
+          {info.last ? <>{info.skipped ? 'Última vez en un día parecido' : 'Última vez'} · {fmtDate(info.last.date)}</> : 'Sin registros anteriores'}
         </div>
         {info.last && <div className="tabular mt-0.5 font-medium">{fmtSetsCompact(ex, info.last.sets)}{info.last.sets.some((s) => s.rir !== undefined) && <span className="text-muted"> · RIR {info.last.sets.map((s) => s.rir ?? '–').join('/')}</span>}</div>}
         <div className="mt-1 flex items-center gap-1.5 text-muted"><Timer size={14} /> Descanso {fmtRest(ex.restSec)}</div>

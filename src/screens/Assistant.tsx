@@ -143,7 +143,7 @@ export function AssistantHome() {
               </div>
             ))}
           </List>
-          <p className="px-1 text-xs text-muted">Basado en tu última sesión de cada ejercicio (doble progresión). Con molestias recientes nunca se sugiere subir.</p>
+          <p className="px-1 text-xs text-muted">Basado en tu última sesión parecida de cada ejercicio: mismas repeticiones y el músculo igual de cansado. Con molestias recientes nunca se sugiere subir.</p>
         </>
       )}
 

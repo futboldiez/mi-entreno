@@ -64,7 +64,7 @@ export function SessionDetail() {
     await Promise.all(session.items.map(async (it) => {
       const ex = exMap.get(it.exerciseId)
       if (!ex || ex.bodyweight) return
-      const a = await adviseFor(ex, it, { readaptation: isReadaptation(profile?.readaptationUntil), deload: false })
+      const a = await adviseFor(ex, it, { readaptation: isReadaptation(profile?.readaptationUntil), deload: false, items: session.items, likeSession: id })
       if (a.last?.sessionId === id) out.set(it.exerciseId, a.sug)
     }))
     return out

@@ -49,7 +49,7 @@ export default function Today() {
     const deload = isDeloadWeek(p, today)
     const all = await Promise.all(day.items.map(async (it) => {
       const ex = exMap.get(it.exerciseId)
-      return ex && !ex.bodyweight && { name: ex.name, sug: (await adviseFor(ex, it, { readaptation: isReadaptation(p.readaptationUntil, today), deload })).sug }
+      return ex && !ex.bodyweight && { name: ex.name, sug: (await adviseFor(ex, it, { readaptation: isReadaptation(p.readaptationUntil, today), deload, items: day.items })).sug }
     }))
     return all.filter((x) => !!x)
   }, [exMap, today, wd])

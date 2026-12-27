@@ -7,6 +7,7 @@ import { stageReadiness, stageInfo } from './cardio'
 import { estimateMinutes, isReadaptation } from './data'
 import { comparable, planOf, suggest, targetSetsFor, type LastResult, type Suggestion } from './progression'
 import { deloadItems, deloadStatus, isDeloadWeek } from './deload'
+import { fatigueGap, priorDone, priorPlanned } from './fatigue'
 import { topValue } from './stats'
 import type { ReportData } from './report'
 import type { LearnKey } from './learn'
@@ -53,15 +54,17 @@ type StrengthData = Pick<ReportData, 'sessions' | 'sets' | 'exMap'>
 function historyByExercise(d: StrengthData) {
   const done = new Map(d.sessions.filter((s) => s.status === 'done' && !s.deload).map((s) => [s.id!, s]))
   const map = new Map<string, Map<number, SetLog[]>>()
+  const bySession = new Map<number, SetLog[]>()
   for (const st of d.sets) {
     if (!done.has(st.sessionId)) continue
+    bySession.set(st.sessionId, [...(bySession.get(st.sessionId) ?? []), st])
     const m = map.get(st.exerciseId) ?? new Map<number, SetLog[]>()
     m.set(st.sessionId, [...(m.get(st.sessionId) ?? []), st])
     map.set(st.exerciseId, m)
   }
   const out = new Map<string, Hist[]>()
   for (const [ex, m] of map) {
-    out.set(ex, [...m].map(([sid, sets]) => ({ sessionId: sid, date: done.get(sid)!.date, plan: planOf(done.get(sid)!, ex), sets: sets.sort((a, b) => a.setIndex - b.setIndex) }))
+    out.set(ex, [...m].map(([sid, sets]) => ({ sessionId: sid, date: done.get(sid)!.date, plan: planOf(done.get(sid)!, ex), prior: priorDone(d.exMap.get(ex), bySession.get(sid)!, d.exMap), sets: sets.sort((a, b) => a.setIndex - b.setIndex) }))
       .sort((a, b) => a.date.localeCompare(b.date) || a.sessionId - b.sessionId))
   }
   return out
@@ -79,9 +82,9 @@ export function trends(d: StrengthData, today: string): Trend[] {
   const out: Trend[] = []
   for (const [exId, hist] of historyByExercise(d)) {
     const ex = d.exMap.get(exId)
-    // Solo sesiones con el mismo rango que la última: 15–20 y 12–15 no se hacen con el mismo peso.
-    const plan = hist.at(-1)!.plan
-    const recent = hist.filter((h) => h.date >= addDays(today, -70) && h.plan?.repMin === plan?.repMin && h.plan?.repMax === plan?.repMax).slice(-4)
+    // Solo sesiones como la última: 15–20 y 12–15 no se hacen con el mismo peso, ni un músculo ya cansado rinde igual.
+    const { plan, prior } = hist.at(-1)!
+    const recent = hist.filter((h) => h.date >= addDays(today, -70) && h.plan?.repMin === plan?.repMin && h.plan?.repMax === plan?.repMax && fatigueGap(h.prior, prior) === 0).slice(-4)
     // Mismo número de series en todas: hacer menos a propósito no es rendir menos.
     const n = Math.min(...recent.map((h) => h.sets.length))
     const unit = unitOf(ex, hist)
@@ -125,9 +128,10 @@ export function nextSession(d: AssistantData, today: string): NextPlan | undefin
       day, date,
       items: (deload ? deloadItems(day.items) : day.items).map((item) => {
         const ex = d.exMap.get(item.exerciseId)
-        const { last, prev } = comparable(hist.get(item.exerciseId) ?? [], item)
+        const prior = priorPlanned(ex, day.items, d.exMap)
+        const { last, prev } = comparable(hist.get(item.exerciseId) ?? [], item, prior)
         const s = ex
-          ? suggest({ ex, item, targetSets: targetSetsFor(item.sets, readapt), last, prev, deload, step: d.profile.weightSteps?.[item.exerciseId], pain: blockingPainSync(d, item.exerciseId, today), readaptation: readapt })
+          ? suggest({ ex, item, targetSets: targetSetsFor(item.sets, readapt), last, prev, prior, deload, step: d.profile.weightSteps?.[item.exerciseId], pain: blockingPainSync(d, item.exerciseId, today), readaptation: readapt })
           : { kind: 'first' as const, text: '' }
         return { item, ex, s, last }
       }),
@@ -156,13 +160,14 @@ export function weekSummary(d: AssistantData, weekStart: string, today: string):
   const acts = d.activities.filter((a) => inW(a.date))
   const pains = d.pains.filter((p) => inW(p.date))
   const ci = d.checkins.find((c) => c.weekStart === weekStart)
-  // Ejercicios que mejoraron esta semana respecto a su sesión anterior.
+  // Ejercicios que mejoraron esta semana respecto a su sesión anterior con un cansancio parecido.
   const improved: string[] = []
   for (const [exId, hist] of historyByExercise(d)) {
     const idx = hist.findIndex((h) => inW(h.date))
     if (idx <= 0) continue
     const ex = d.exMap.get(exId)
-    const cur = hist.filter((h) => inW(h.date)).at(-1)!, prev = hist[idx - 1]
+    const cur = hist.filter((h) => inW(h.date)).at(-1)!, prev = hist.slice(0, idx).filter((h) => fatigueGap(cur.prior, h.prior) === 0).at(-1)
+    if (!prev) continue
     const unit = unitOf(ex, hist)
     const inv = !!ex?.assisted && unit === 'kg'
     const a = topValue(ex, cur.sets) ?? 0, b = topValue(ex, prev.sets) ?? 0
