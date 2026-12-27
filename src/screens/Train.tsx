@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Play, Plus, History, BookOpen, Pencil, HelpCircle, CalendarDays, Feather } from 'lucide-react'
 import { Page, Card, Button, SectionTitle, List, Row, Banner } from '../components/ui'
-import { estimateMinutes, isReadaptation, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile } from '../lib/data'
+import { LONG_MIN, estimateMinutes, isReadaptation, startSession, useActiveRoutine, useActiveSession, useExerciseMap, useProfile } from '../lib/data'
 import { weekdayName, todayStr } from '../lib/dates'
 import { fmtTarget } from '../lib/sets'
 import { targetSetsFor } from '../lib/progression'
@@ -57,8 +57,8 @@ export default function Train() {
               <div>
                 <div className="text-[14px] text-muted">{weekdayName(day.weekday)}{usual !== day.weekday && ` · solo esta semana (siempre ${weekdayName(usual).toLowerCase()})`}</div>
                 <div className="font-display mt-1 text-[30px]">{day.name}</div>
-                <div className={`text-sm ${min > 75 ? 'text-warn' : 'text-muted'}`}>
-                  ≈ {min} min{min > 75 && ' · supera tus 75 min'}
+                <div className={`text-sm ${min > LONG_MIN ? 'text-warn' : 'text-muted'}`}>
+                  ≈ {min} min{min > LONG_MIN && ' · entreno largo'}
                 </div>
               </div>
               <Button size="sm" onClick={() => go(day.key)} disabled={!!active}><Play size={16} /> Empezar</Button>

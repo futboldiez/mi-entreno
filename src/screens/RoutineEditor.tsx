@@ -6,7 +6,7 @@ import { db, type RoutineDay } from '../db'
 import { Page, Card, Button, Field, Input, Select, TextArea, SectionTitle, List, Row, Banner } from '../components/ui'
 import { Sortable, moved } from '../components/Sortable'
 import { ExercisePicker } from '../components/ExercisePicker'
-import { estimateMinutes, useExerciseMap } from '../lib/data'
+import { LONG_MIN, estimateMinutes, useExerciseMap } from '../lib/data'
 import { fmtDate, localDate, weekdayName } from '../lib/dates'
 import { saveVersion } from '../lib/routine'
 
@@ -53,7 +53,7 @@ export default function RoutineEditor() {
                 {[1, 2, 3, 4, 5, 6, 7].map((w) => <option key={w} value={w}>{weekdayName(w)}</option>)}
               </Select></div>
             </div>
-            <div className={`mt-1 text-sm ${min > 75 ? 'text-warn' : 'text-muted'}`}>≈ {min} min (sin readaptación)</div>
+            <div className={`mt-1 text-sm ${min > LONG_MIN ? 'text-warn' : 'text-muted'}`}>≈ {min} min (sin readaptación)</div>
             <Sortable className="mt-3 divide-y divide-line" count={day.items.length} keyOf={(i) => `${i}-${day.items[i].exerciseId}`}
               label={(i) => exMap.get(day.items[i].exerciseId)?.name ?? day.items[i].exerciseId}
               onMove={(from, to) => upd(d, (x) => ({ ...x, items: moved(x.items, from, to) }))}>

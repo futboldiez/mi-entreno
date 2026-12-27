@@ -17,7 +17,6 @@ export const STANDARDS: Record<string, { male: number[]; female: number[] }> = {
   'jalon-neutro': { male: [0.50, 0.75, 1.00, 1.50, 1.75], female: [0.35, 0.50, 0.75, 0.95, 1.25] },
   'remo-mancuerna-banco': { male: [0.20, 0.35, 0.55, 0.75, 1.00], female: [0.15, 0.25, 0.35, 0.45, 0.60] },
   'remo-sentado-polea': { male: [0.50, 0.75, 1.00, 1.50, 1.75], female: [0.35, 0.50, 0.75, 1.00, 1.30] },
-  'remo-dorian': { male: [0.75, 1.00, 1.25, 1.75, 2.00], female: [0.40, 0.60, 0.80, 1.10, 1.35] },
   'elevaciones-laterales': { male: [0.05, 0.10, 0.20, 0.30, 0.45], female: [0.05, 0.10, 0.15, 0.20, 0.30] },
   'elevaciones-laterales-polea': { male: [0.05, 0.10, 0.20, 0.35, 0.50], female: [0.05, 0.10, 0.15, 0.25, 0.40] },
   'elevaciones-laterales-maquina': { male: [0.30, 0.50, 0.75, 1.10, 1.45], female: [0.15, 0.25, 0.40, 0.60, 0.85] },

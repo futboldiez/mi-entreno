@@ -14,6 +14,15 @@ const OWN: { id: string; match: (name: string) => boolean }[] = [
   { id: 'press-inclinado-smith', match: (n) => /inclinad/.test(n) && /smith|multipower/.test(n) },
 ]
 
+/** Lo mismo con los ejercicios que llegaron con la rutina de torso y brazos. */
+const OWN2_ID = 'propios-banca-crunch-lumbar-2026-12'
+const OWN2: typeof OWN = [
+  { id: 'press-banca', match: (n) => /\bbanca\b/.test(n) && !/inclinad|declinad|mancuerna|smith|multipower|maquina|agarre/.test(n) },
+  { id: 'crunch-inverso', match: (n) => /crunch/.test(n) && /invers/.test(n) && !/inclinad/.test(n) },
+  { id: 'crunch', match: (n) => /crunch/.test(n) && !/invers|polea|maquina|lateral|obli|bici|disco|peso/.test(n) },
+  { id: 'extension-lumbar', match: (n) => /lumbar|hiperext/.test(n) && !/maquina/.test(n) },
+]
+
 /** Lo que Albert llamaba abductor es la máquina de cerrar las piernas. */
 const ADUCTOR_ID = 'abductor-es-aductor-2026-12'
 
@@ -67,9 +76,10 @@ export async function applyFixes() {
       const routine = await db.routines.where('active').equals(1).first()
       if (routine) await fixRoutine(routine)
     }
-    if (!fixes.includes(OWN_ID)) {
+    for (const [fix, own] of [[OWN_ID, OWN], [OWN2_ID, OWN2]] as const) {
+      if (fixes.includes(fix)) continue
       for (const ex of await db.exercises.filter((e) => !!e.custom && e.unit === 'reps').toArray()) {
-        const to = OWN.find((o) => o.match(norm(ex.name)))?.id
+        const to = own.find((o) => o.match(norm(ex.name)))?.id
         if (!to || (await moveLogs(ex.id, to))) continue
         await rename(ex.id, to)
         await db.exercises.delete(ex.id)
@@ -79,7 +89,7 @@ export async function applyFixes() {
       await moveLogs('abductor-maquina', 'aductor-maquina')
       await rename('abductor-maquina', 'aductor-maquina')
     }
-    const all = [FIX_ID, OWN_ID, ADUCTOR_ID]
+    const all = [FIX_ID, OWN_ID, OWN2_ID, ADUCTOR_ID]
     if (all.every((x) => fixes.includes(x))) return
     await db.profile.update('me', { weightSteps: steps, dismissedProposals: dismissed, fixes: [...new Set([...fixes, ...all])] })
   })

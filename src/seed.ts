@@ -11,6 +11,8 @@ const S = (e: Omit<Exercise, 'kind' | 'restSec' | 'unit'> & Partial<Pick<Exercis
   ({ kind: 'stability', restSec: 45, unit: 'reps', ...e })
 
 const LUMBAR = 'Si reproduce la molestia lumbar, para y sustitúyelo. Registra la molestia.'
+/** Placas de 10 libras. */
+const PLACA = 4.5
 const RODILLA = 'Si notas crujidos con dolor o sensación extraña en la rodilla, reduce el recorrido o sustitúyelo.'
 
 export const BUILTIN_EXERCISES: Exercise[] = [
@@ -53,8 +55,16 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     mistakes: ['Bloquear los codos de golpe.'], warnings: [],
     alternatives: ['press-plano-mancuernas', 'press-inclinado-maquina'],
   }),
+  C({
+    id: 'press-banca', name: 'Press de banca con barra',
+    primary: ['Pecho'], secondary: ['Deltoide anterior', 'Tríceps'],
+    cues: ['Escápulas juntas y hacia abajo, pies firmes.', 'Baja la barra a la parte media del pecho, con los codos a unos 45–60° del tronco.', 'Apunta el peso total, con la barra incluida.'],
+    mistakes: ['Rebotar la barra en el pecho.', 'Abrir los codos a 90°.', 'Despegar los glúteos del banco.'],
+    warnings: ['Usa los topes de seguridad o ten a alguien contigo.'],
+    alternatives: ['press-plano-mancuernas', 'press-pecho-maquina'],
+  }),
   I({
-    id: 'aperturas-pec-deck', name: 'Aperturas en pec deck',
+    id: 'aperturas-pec-deck', name: 'Aperturas en pec deck', step: PLACA,
     primary: ['Pecho'], secondary: ['Deltoide anterior'],
     cues: ['Codos ligeramente flexionados y fijos.', 'Abre hasta notar estiramiento sin forzar el hombro.'],
     mistakes: ['Convertirlo en un press doblando los codos.'], warnings: [],
@@ -69,7 +79,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['fondos-asistidos', 'press-declinado', 'press-pecho-maquina'],
   }),
   C({
-    id: 'fondos-asistidos', name: 'Fondos asistidos', restSec: 150, assisted: true,
+    id: 'fondos-asistidos', name: 'Fondos asistidos', step: PLACA, restSec: 150, assisted: true,
     primary: ['Pecho', 'Tríceps'], secondary: ['Deltoide anterior'],
     cues: ['El peso que apuntas es la asistencia: menos asistencia = más progreso.', 'Tronco algo inclinado hacia delante para cargar más el pecho.', 'Baja hasta que el brazo quede paralelo al suelo, sin forzar más.'],
     mistakes: ['Hundir los hombros hacia las orejas.', 'Bajar de golpe.'],
@@ -85,7 +95,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   }),
   // ——— Espalda ———
   C({
-    id: 'jalon-neutro', name: 'Jalón al pecho con agarre neutro', restSec: 150,
+    id: 'jalon-neutro', name: 'Jalón al pecho con agarre neutro', step: PLACA, restSec: 150,
     primary: ['Dorsal'], secondary: ['Bíceps', 'Espalda media'],
     cues: ['Agarre neutro o algo cerrado (te ayudaba a notar el dorsal).', 'Antes de tirar, baja los hombros alejándolos de las orejas.', 'Lleva los codos hacia los bolsillos, no hacia atrás.', 'Sube controlado hasta estirar del todo.'],
     mistakes: ['Echar el tronco muy atrás y tirar con impulso.', 'Tirar solo con los brazos sin deprimir la escápula.', 'Usar tanto peso que no completas el recorrido.'],
@@ -100,7 +110,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['jalon-neutro'],
   }),
   C({
-    id: 'dominadas-asistidas', name: 'Dominadas asistidas', assisted: true,
+    id: 'dominadas-asistidas', name: 'Dominadas asistidas', step: PLACA, assisted: true,
     primary: ['Dorsal'], secondary: ['Bíceps', 'Espalda media', 'Core'],
     cues: ['El peso que apuntas es la asistencia: menos asistencia = más progreso.', 'Empieza desde brazos estirados y hombros activos.', 'Sube hasta que la barbilla pase la barra sin balanceo.'],
     mistakes: ['Medio recorrido.', 'Balancear las piernas para subir.'],
@@ -115,7 +125,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['dominadas-asistidas', 'jalon-neutro'],
   }),
   C({
-    id: 'remo-pecho-apoyado', name: 'Remo con pecho apoyado', restSec: 150,
+    id: 'remo-pecho-apoyado', name: 'Remo en T con pecho apoyado', restSec: 150,
     primary: ['Espalda media', 'Dorsal'], secondary: ['Deltoide posterior', 'Bíceps'],
     cues: ['Máquina o banco inclinado con el pecho apoyado todo el tiempo.', 'Inicia el movimiento juntando escápulas, luego tira con los codos.', 'Pausa de 1 s arriba.'],
     mistakes: ['Despegar el pecho para ayudarte.', 'Encoger los hombros hacia las orejas.'],
@@ -123,11 +133,11 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['remo-mancuerna-banco', 'remo-sentado-polea'],
   }),
   C({
-    id: 'remo-dorian', name: 'Remo Dorian (Yates)', restSec: 150,
+    id: 'remo-dorian', name: 'Remo Dorian en máquina', restSec: 150,
     primary: ['Espalda media', 'Dorsal'], secondary: ['Bíceps', 'Deltoide posterior'],
-    cues: ['Con barra, tronco inclinado unos 45° y espalda recta.', 'Lleva la barra hacia la parte baja del abdomen, con los codos cerca del cuerpo.', 'Apunta el peso total, con la barra incluida.'],
-    mistakes: ['Subir el tronco de un tirón para mover más peso.', 'Redondear la espalda.'],
-    warnings: [LUMBAR],
+    cues: ['Pecho apoyado todo el tiempo, agarre neutro como en martillo.', 'Codos pegados al cuerpo, tirando hacia la cadera.', 'Apunta el peso siempre igual: por lado o en total.'],
+    mistakes: ['Despegar el pecho para ayudarte.', 'Encoger los hombros hacia las orejas.'],
+    warnings: [],
     alternatives: ['remo-pecho-apoyado', 'remo-sentado-polea'],
   }),
   C({
@@ -138,7 +148,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['remo-pecho-apoyado'],
   }),
   C({
-    id: 'remo-sentado-polea', name: 'Remo sentado en polea (agarre neutro)', restSec: 150,
+    id: 'remo-sentado-polea', name: 'Remo gironda en polea (agarre neutro)', step: PLACA, restSec: 150,
     primary: ['Espalda media', 'Dorsal'], secondary: ['Bíceps', 'Deltoide posterior'],
     cues: ['Tronco quieto y erguido.', 'Tira hacia el abdomen juntando escápulas.'],
     mistakes: ['Balancear el tronco adelante y atrás.'],
@@ -146,7 +156,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['remo-pecho-apoyado'],
   }),
   I({
-    id: 'pullover-polea', name: 'Pullover en polea',
+    id: 'pullover-polea', name: 'Pullover en polea', step: PLACA,
     primary: ['Dorsal'], secondary: ['Tríceps'],
     cues: ['Polea alta, brazos casi estirados y codos fijos.', 'Lleva las manos a los muslos tirando desde el dorsal.', 'Sube hasta notar estiramiento sin arquear la espalda.'],
     mistakes: ['Doblar los codos y convertirlo en una extensión de tríceps.'], warnings: [],
@@ -169,7 +179,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['elevaciones-laterales', 'elevaciones-laterales-maquina'],
   }),
   I({
-    id: 'elevaciones-laterales-maquina', name: 'Elevaciones laterales en máquina',
+    id: 'elevaciones-laterales-maquina', name: 'Elevaciones laterales en máquina', step: PLACA,
     primary: ['Deltoide lateral'], secondary: [],
     cues: ['Ajusta el asiento para que el eje de la máquina quede a la altura del hombro.', 'Empuja con los codos contra las almohadillas, no con las manos.', 'Sube hasta la altura de los hombros y baja en 2–3 segundos.'],
     mistakes: ['Encoger los trapecios.', 'Dejar caer el peso o rebotar abajo.'],
@@ -177,7 +187,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['elevaciones-laterales', 'elevaciones-laterales-polea'],
   }),
   I({
-    id: 'reverse-pec-deck', name: 'Reverse pec deck',
+    id: 'reverse-pec-deck', name: 'Reverse pec deck', step: PLACA,
     primary: ['Deltoide posterior'], secondary: ['Espalda media'],
     cues: ['Brazos casi estirados, abre en arco.', 'No juntes escápulas en exceso: el objetivo es el deltoide posterior.'],
     mistakes: ['Demasiado peso y recorrido corto.'], warnings: [],
@@ -191,7 +201,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['reverse-pec-deck', 'face-pull'],
   }),
   I({
-    id: 'face-pull', name: 'Face pull en polea',
+    id: 'face-pull', name: 'Face pull en polea', step: PLACA,
     primary: ['Deltoide posterior'], secondary: ['Espalda media'],
     cues: ['Polea a la altura de la cara, cuerda.', 'Tira hacia la frente separando las manos.'],
     mistakes: ['Echar el cuerpo atrás.'], warnings: [],
@@ -206,7 +216,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['press-inclinado-mancuernas', 'press-inclinado-maquina'],
   }),
   I({
-    id: 'posterior-polea', name: 'Deltoide posterior en polea',
+    id: 'posterior-polea', name: 'Deltoide posterior en polea', step: PLACA,
     primary: ['Deltoide posterior'], secondary: ['Espalda media'],
     cues: ['Poleas cruzadas a la altura de los hombros, o un brazo cada vez.', 'Abre en arco con el codo casi estirado.'],
     mistakes: ['Tirar con la espalda en vez de con el hombro.'], warnings: [],
@@ -214,7 +224,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   }),
   // ——— Brazos ———
   I({
-    id: 'curl-bayesiano', name: 'Curl bayesiano en polea', restSec: 90, perSide: true,
+    id: 'curl-bayesiano', name: 'Curl bayesiano en polea', step: PLACA, restSec: 90, perSide: true,
     primary: ['Bíceps'], secondary: ['Antebrazo'],
     cues: ['De espaldas a la polea baja, brazo ligeramente por detrás del cuerpo.', 'El codo no se adelanta durante el curl.', 'Estira del todo abajo.'],
     mistakes: ['Mover el hombro para completar el curl.'], warnings: [],
@@ -228,7 +238,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['curl-bayesiano'],
   }),
   I({
-    id: 'curl-polea', name: 'Curl de bíceps en polea baja', restSec: 90,
+    id: 'curl-polea', name: 'Curl de bíceps en polea baja', step: PLACA, restSec: 90,
     primary: ['Bíceps'], secondary: ['Antebrazo'],
     cues: ['Codos pegados al tronco.', 'Controla la bajada.'], mistakes: ['Balancear el cuerpo.'], warnings: [],
     alternatives: ['curl-bayesiano'],
@@ -241,20 +251,20 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['curl-martillo-cuerda'],
   }),
   I({
-    id: 'curl-martillo-cuerda', name: 'Curl martillo en polea con cuerda', restSec: 90,
+    id: 'curl-martillo-cuerda', name: 'Curl martillo en polea con cuerda', step: PLACA, restSec: 90,
     primary: ['Braquial', 'Antebrazo'], secondary: ['Bíceps'],
     cues: ['Polea baja con cuerda, agarre neutro.'], mistakes: ['Adelantar los codos.'], warnings: [],
     alternatives: ['curl-martillo'],
   }),
   I({
-    id: 'triceps-cuerda', name: 'Extensión de tríceps en polea con cuerda',
+    id: 'triceps-cuerda', name: 'Extensión de tríceps en polea con cuerda', step: PLACA,
     primary: ['Tríceps'], secondary: [],
     cues: ['Codos pegados y quietos.', 'Abre la cuerda abajo y estira del todo.'],
     mistakes: ['Mover los codos hacia delante y atrás.', 'Inclinarse sobre la polea para empujar con el cuerpo.'],
     warnings: [], alternatives: ['triceps-barra-polea', 'extension-triceps-sobre-cabeza'],
   }),
   I({
-    id: 'triceps-barra-polea', name: 'Extensión de tríceps en polea con barra',
+    id: 'triceps-barra-polea', name: 'Extensión de tríceps en polea con barra', step: PLACA,
     primary: ['Tríceps'], secondary: [],
     cues: ['Codos fijos al costado.'], mistakes: ['Cargar con los hombros.'], warnings: [],
     alternatives: ['triceps-cuerda'],
@@ -268,14 +278,14 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['extension-triceps-sobre-cabeza', 'triceps-cuerda'],
   }),
   I({
-    id: 'extension-triceps-sobre-cabeza', name: 'Extensión de tríceps sobre la cabeza en polea', restSec: 90,
+    id: 'extension-triceps-sobre-cabeza', name: 'Extensión de tríceps sobre la cabeza en polea', step: PLACA, restSec: 90,
     primary: ['Tríceps'], secondary: [],
     cues: ['De espaldas a la polea, codos apuntando al frente.', 'Estira del todo arriba.'],
     mistakes: ['Arquear la zona lumbar.'], warnings: [],
     alternatives: ['press-frances', 'triceps-cuerda'],
   }),
   I({
-    id: 'curl-predicador', name: 'Curl predicador', restSec: 90,
+    id: 'curl-predicador', name: 'Curl predicador', step: PLACA, restSec: 90,
     primary: ['Bíceps'], secondary: ['Braquial'],
     cues: ['Axilas apoyadas en el borde del banco.', 'Baja despacio hasta casi estirar el codo.'],
     mistakes: ['Soltar el peso abajo de golpe.', 'Despegar los brazos del apoyo.'], warnings: [],
@@ -319,7 +329,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['prensa'],
   }),
   I({
-    id: 'curl-femoral-sentado', name: 'Curl femoral sentado', restSec: 90,
+    id: 'curl-femoral-sentado', name: 'Curl femoral sentado', step: PLACA, restSec: 90,
     primary: ['Femoral'], secondary: [],
     cues: ['Ajusta el rodillo justo encima del tobillo.', 'Controla la vuelta, no dejes que el peso caiga.'],
     mistakes: ['Despegar la cadera del asiento.'], warnings: [],
@@ -339,7 +349,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['puente-gluteo'],
   }),
   I({
-    id: 'aductor-maquina', name: 'Aductor en máquina (cerrar)',
+    id: 'aductor-maquina', name: 'Aductor en máquina (cerrar)', step: PLACA,
     primary: ['Aductores'], secondary: [],
     cues: ['Cierra las piernas apretando con la cara interna del muslo.', 'Aguanta un segundo cerrado y abre despacio, sin perder la tensión.'],
     mistakes: ['Empezar con más apertura de la que controlas.', 'Dejar que la máquina te abra las piernas de golpe.'],
@@ -361,14 +371,14 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['hip-thrust'],
   }),
   I({
-    id: 'extension-cuadriceps', name: 'Extensión de cuádriceps',
+    id: 'extension-cuadriceps', name: 'Extensión de cuádriceps', step: PLACA,
     primary: ['Cuádriceps'], secondary: [],
     cues: ['Rodilla alineada con el eje de la máquina.', 'Pausa breve arriba, baja controlado.'],
     mistakes: ['Lanzar el peso con impulso.'], warnings: [RODILLA],
     alternatives: ['prensa'],
   }),
   I({
-    id: 'gemelos-maquina', name: 'Gemelos en máquina', restSec: 60,
+    id: 'gemelos-maquina', name: 'Gemelos en máquina', step: PLACA, restSec: 60,
     primary: ['Gemelo'], secondary: [],
     cues: ['Recorrido completo: estira abajo 1 s, sube del todo.'], mistakes: ['Rebotar.'], warnings: [],
     alternatives: ['gemelos-prensa'],
@@ -429,6 +439,27 @@ export const BUILTIN_EXERCISES: Exercise[] = [
     alternatives: ['dead-bug', 'hollow-hold'],
   }),
   S({
+    id: 'crunch', name: 'Crunch en el suelo', bodyweight: true, restSec: 60,
+    primary: ['Core'], secondary: [],
+    cues: ['Rodillas dobladas y pies en el suelo.', 'Sube solo hasta despegar los omóplatos, soltando el aire.', 'Para 1 s arriba y baja en 2.'],
+    mistakes: ['Tirar del cuello con las manos.', 'Subir hasta sentarte.'], warnings: [LUMBAR],
+    alternatives: ['crunch-inverso', 'dead-bug'],
+  }),
+  S({
+    id: 'crunch-inverso', name: 'Crunch inverso en el suelo', bodyweight: true, restSec: 60,
+    primary: ['Core'], secondary: [],
+    cues: ['Boca arriba, rodillas dobladas.', 'Llévalas al pecho hasta despegar un poco la cadera del suelo.', 'Baja en 2–3 s.'],
+    mistakes: ['Coger impulso.', 'Bajar tanto las piernas que se arquee la espalda.'], warnings: [LUMBAR],
+    alternatives: ['crunch', 'dead-bug'],
+  }),
+  S({
+    id: 'extension-lumbar', name: 'Extensión lumbar en banco', bodyweight: true, restSec: 60,
+    primary: ['Lumbar'], secondary: ['Glúteo', 'Femoral'],
+    cues: ['Baja lento, con la espalda recta.', 'Sube solo hasta quedar en línea recta.'],
+    mistakes: ['Doblarte hacia atrás arriba.', 'Subir de un tirón.'], warnings: [LUMBAR],
+    alternatives: ['bird-dog'],
+  }),
+  S({
     id: 'farmer-carry', name: 'Farmer carry (paseo del granjero)', unit: 'seconds', restSec: 90,
     primary: ['Antebrazo', 'Core'], secondary: [],
     cues: ['Una mancuerna pesada en cada mano; apunta el peso de una.', 'Camina erguido, pasos cortos, hombros abajo.'],
@@ -437,7 +468,7 @@ export const BUILTIN_EXERCISES: Exercise[] = [
   }),
 ]
 
-const item = (exerciseId: string, sets: number, repMin: number, repMax: number, extra: Pick<PlanItem, 'setsMax' | 'note'> = {}): PlanItem => ({ exerciseId, sets, repMin, repMax, ...extra })
+const item = (exerciseId: string, sets: number, repMin: number, repMax: number, extra: Pick<PlanItem, 'setsMax' | 'note' | 'soft'> = {}): PlanItem => ({ exerciseId, sets, repMin, repMax, ...extra })
 
 export const INITIAL_ROUTINE: Omit<Routine, 'id'> = {
   version: 1,
@@ -518,6 +549,51 @@ const ROUTINE_5D: Pick<Routine, 'name' | 'note' | 'days' | 'seedKey'> = {
   ],
 }
 
+const SUAVE = { note: 'Suave: deja 3–4 repeticiones', soft: true }
+
+const ROUTINE_5D_TORSO: typeof ROUTINE_5D = {
+  seedKey: 'push-pull-pierna-torso-brazos-2026-12',
+  name: 'Push / Pull / Pierna / Torso / Hombro y brazos',
+  note: 'Torso el jueves y hombro y brazos el viernes.',
+  days: [
+    {
+      key: 'push-5t', weekday: 1, name: 'Push', items: [
+        item('press-inclinado-mancuernas', 3, 8, 12), item('press-plano-mancuernas', 3, 8, 12),
+        item('aperturas-pec-deck', 2, 12, 15), item('elevaciones-laterales-maquina', 4, 12, 15),
+        item('triceps-barra-polea', 2, 12, 15, SUAVE), item('press-frances', 2, 12, 15, SUAVE),
+        item('crunch', 3, 10, 15), item('plancha-lateral', 2, 25, 35),
+      ],
+    },
+    {
+      key: 'pull-5t', weekday: 2, name: 'Pull', items: [
+        item('dominadas-asistidas', 3, 6, 10), item('remo-pecho-apoyado', 3, 8, 12, { note: 'Agarre ancho' }),
+        item('remo-sentado-polea', 2, 10, 12), item('pullover-polea', 2, 12, 15), item('reverse-pec-deck', 3, 12, 15),
+        item('curl-predicador', 3, 8, 12), item('curl-martillo-cuerda', 2, 10, 12),
+      ],
+    },
+    {
+      key: 'pierna-5t', weekday: 3, name: 'Pierna', items: [
+        item('prensa', 4, 8, 12), item('hip-thrust', 3, 8, 12), item('curl-femoral-sentado', 4, 10, 15),
+        item('extension-cuadriceps', 3, 12, 15), item('aductor-maquina', 2, 12, 15), item('gemelos-maquina', 4, 12, 15),
+        item('elevaciones-laterales-maquina', 3, 12, 15),
+      ],
+    },
+    {
+      key: 'torso-5t', weekday: 4, name: 'Torso', items: [
+        item('press-banca', 3, 8, 10), item('jalon-neutro', 3, 8, 12), item('press-inclinado-smith', 3, 8, 12),
+        item('remo-dorian', 3, 8, 12), item('extension-lumbar', 2, 10, 12), item('crunch-inverso', 2, 8, 10),
+      ],
+    },
+    {
+      key: 'brazos-5t', weekday: 5, name: 'Hombro y brazos', items: [
+        item('press-militar', 3, 8, 12, { note: 'Sentado, con respaldo' }), item('elevaciones-laterales-maquina', 4, 12, 15),
+        item('reverse-pec-deck', 2, 12, 15), item('curl-bayesiano', 3, 10, 12), item('triceps-barra-polea', 2, 12, 15, SUAVE),
+        item('curl-polea', 2, 10, 12), item('extension-triceps-sobre-cabeza', 2, 12, 15, SUAVE),
+      ],
+    },
+  ],
+}
+
 /** Añade una rutina nueva como versión activa, una sola vez. Las anteriores (también las editadas) quedan en el historial. */
 async function applyRoutineUpdate(r: typeof ROUTINE_5D) {
   const all = await db.routines.toArray()
@@ -561,6 +637,7 @@ export async function ensureSeed() {
     }
     if ((await db.routines.count()) === 0) await db.routines.add({ ...INITIAL_ROUTINE })
     await applyRoutineUpdate(ROUTINE_5D)
+    await applyRoutineUpdate(ROUTINE_5D_TORSO)
   })
   await applyFixes()
   try { await navigator.storage?.persist?.() } catch { /* no disponible */ }

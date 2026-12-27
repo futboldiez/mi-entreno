@@ -4,7 +4,7 @@ import { fmtNum } from './format'
 import { allowedRecipes } from './food'
 import { professionalAdvice } from './pain'
 import { stageReadiness, stageInfo } from './cardio'
-import { estimateMinutes, isReadaptation } from './data'
+import { estimateMinutes, LONG_MIN, isReadaptation } from './data'
 import { comparable, planOf, suggest, targetSetsFor, type LastResult, type Suggestion } from './progression'
 import { deloadItems, deloadStatus, isDeloadWeek } from './deload'
 import { fatigueGap, priorDone, priorPlanned } from './fatigue'
@@ -392,8 +392,8 @@ export function analyze(d: AssistantData, today: string): Insight[] {
   if (routine) {
     for (const day of routine.days) {
       const min = estimateMinutes(day.items, d.exMap, readapt)
-      if (readapt || min <= 75) continue
-      // Quita series de aislamiento (de la última hacia atrás) hasta bajar de 75 min, como mucho 3.
+      if (readapt || min <= LONG_MIN) continue
+      // Quita series de aislamiento (de la última hacia atrás) hasta bajar de LONG_MIN, como mucho 3.
       let items = day.items.map((it) => ({ ...it }))
       const removed: string[] = []
       for (let i = items.length - 1; i >= 0 && removed.length < 3; i--) {
@@ -401,7 +401,7 @@ export function analyze(d: AssistantData, today: string): Insight[] {
         if (ex?.kind !== 'isolation' || items[i].sets < 3) continue
         items = items.map((it, j) => (j === i ? { ...it, sets: it.sets - 1 } : it))
         removed.push(`${ex.name} ${items[i].sets + 1} → ${items[i].sets}`)
-        if (estimateMinutes(items, d.exMap, false) <= 75) break
+        if (estimateMinutes(items, d.exMap, false) <= LONG_MIN) break
       }
       if (!removed.length) continue
       const days = routine.days.map((x) => (x.key === day.key ? { ...x, items } : x))
@@ -411,7 +411,7 @@ export function analyze(d: AssistantData, today: string): Insight[] {
         facts: [`Duración estimada: ${min} min (${weekdayName(day.weekday)}).`],
         estimate: 'Es una estimación a partir de series y descansos; tu duración real puede variar.',
         suggestion: `Quitar 1 serie de: ${removed.join('; ')}. Quedaría en unos ${after} min.`,
-        why: 'Las sesiones de más de 75 min suelen cumplirse peor, y las series de aislamiento son las que menos estímulo restan.',
+        why: 'Las sesiones muy largas suelen cumplirse peor, y las series de aislamiento son las que menos estímulo restan.',
         proposal: { id: pid, summary: `${day.name}: una serie menos en ${removed.join('; ')}`, note: `Asistente: ${day.name} duraba unos ${min} min; quito 1 serie de ${removed.map((r) => r.split(' ').slice(0, -3).join(' ')).join(', ')}.`, days } })
     }
     for (const t of tr.filter((x) => x.kind === 'flat' || x.kind === 'down')) {

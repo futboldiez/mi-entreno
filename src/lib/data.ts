@@ -15,6 +15,9 @@ export function isReadaptation(readaptationUntil: string | undefined, date = tod
   return !!readaptationUntil && date <= readaptationUntil
 }
 
+/** A partir de aquí se avisa de que el entreno es largo. */
+export const LONG_MIN = 90
+
 /** Estimación de duración: calentamiento + series × (trabajo + descanso) + cambios de ejercicio. */
 export function estimateMinutes(items: { exerciseId: string; sets: number }[], exMap: Map<string, Exercise>, readaptation = false) {
   let sec = 8 * 60

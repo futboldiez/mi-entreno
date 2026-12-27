@@ -63,8 +63,8 @@ export async function blockingPain(exerciseId: string): Promise<Pain | undefined
 }
 
 /** Saltos de peso que se pueden elegir, según los discos o mancuernas del gimnasio. */
-export const WEIGHT_STEPS = [0.5, 1, 1.25, 2, 2.5, 4, 5, 10]
-export const defaultStep = (ex: Exercise) => (ex.kind === 'compound' ? 2.5 : 1)
+export const WEIGHT_STEPS = [0.5, 1, 1.25, 2, 2.5, 4, 4.5, 5, 10]
+export const defaultStep = (ex: Exercise) => ex.step ?? (ex.kind === 'compound' ? 2.5 : 1)
 
 export type SuggestionKind = 'first' | 'up' | 'down' | 'hold' | 'pain' | 'readapt' | 'deload'
 export interface Suggestion {
@@ -157,7 +157,7 @@ function decide(opts: SuggestInput): Suggestion {
   const toFailure = done.some((s) => s.rir === 0)
   // La sesión con la que se compara fue en otras condiciones (no hay ninguna parecida reciente).
   const gap = fatigueGap(opts.prior, last.prior)
-  if (allTop && !toFailure && gap <= 0) {
+  if (allTop && !toFailure && gap <= 0 && !item.soft) {
     if (ex.bodyweight) return { kind: 'up', title: 'Rango completado', text: 'Mantén la técnica; puedes pasar a una variante algo más difícil.' }
     if (top === undefined) return { kind: 'up', title: 'Sube de peso', text: `Completaste todas las series. Añade el menor salto que tengas y vuelve a ${item.repMin} ${unit}.` }
     const ws = weightsOf(ex, { ...last, sets: done })
@@ -183,7 +183,9 @@ function decide(opts: SuggestInput): Suggestion {
     kind: 'hold',
     title: ex.bodyweight ? undefined : same,
     range: ws.some((w) => w !== top) ? [Math.min(...ws), Math.max(...ws)] : undefined,
-    text: gap > 0
+    text: item.soft
+      ? `Este va suave a propósito: deja 3–4 repeticiones sin hacer y no subas peso todavía.${toFailure ? ' La última vez llegaste al fallo en alguna serie: hoy no.' : ''}`
+      : gap > 0
       ? `Hoy este músculo llega más cansado que la última vez. Es normal que salga algo menos: no lo cuentes como un paso atrás. ${goal}`
       : gap < 0
         ? `Hoy este músculo llega más fresco que la última vez: puede salirte algo más. ${goal}`

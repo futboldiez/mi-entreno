@@ -16,6 +16,8 @@ export interface Exercise {
   bodyweight?: boolean
   /** El peso registrado es asistencia: menos es mejor. */
   assisted?: boolean
+  /** Salto de peso de serie (kg), si no es el habitual: las placas de muchas máquinas van en libras. */
+  step?: number
   cues: string[]
   mistakes: string[]
   warnings: string[]
@@ -32,6 +34,8 @@ export interface PlanItem {
   repMax: number
   /** Indicación breve que se ve en el entreno (p. ej. dropset). */
   note?: string
+  /** Se hace suave a propósito: no se propone subir el peso. */
+  soft?: boolean
 }
 
 export interface RoutineDay {
